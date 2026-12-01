@@ -207,6 +207,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   main{padding:12px 12px calc(34px + var(--sab))}
   .drop{padding:22px 14px}
   .meta .dt .sz{display:none}
+  .acts button{width:29px;height:29px}
+  .acts svg{width:14.5px;height:14.5px}
 }
 </style>
 </head>
@@ -533,6 +535,7 @@ function render(){
       +   '<div class="dt"><span class="sz">' + fmtSize(f.size) + '</span><i>·</i><span>' + esc(ext) + ' 文件</span></div>'
       + '</div>'
       + '<div class="acts">'
+      +   '<button data-op="' + esc(f.name) + '" title="在浏览器中打开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>'
       +   '<button data-dl="' + esc(f.name) + '" title="下载"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg></button>'
       +   '<button class="del" data-rm="' + esc(f.name) + '" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
       + '</div></div>';
@@ -844,6 +847,62 @@ function pinLogin(){
     });
 }
 
+/* ============ 在浏览器中打开 ============ */
+function mimeOf(name){
+  var ext = (name.split('.').pop() || '').toLowerCase();
+  var m = {
+    pdf: 'application/pdf',
+    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+    webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon',
+    mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg',
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4',
+    aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg'
+  };
+  if(m[ext]) return m[ext];
+  // 文本类一律用 text/plain，避免 html / svg 里的脚本在页面源下执行
+  var text = ['txt','log','md','markdown','json','csv','tsv','xml','yml','yaml','ini','conf','cfg',
+              'js','mjs','ts','css','scss','html','htm','xhtml','svg','sh','bat','ps1','py','java',
+              'c','h','cpp','go','rs','php','rb','sql','env','gitignore','toml'];
+  if(text.indexOf(ext) >= 0) return 'text/plain';
+  return null;
+}
+
+function openFile(name){
+  var f = null;
+  for(var i = 0; i < S.files.length; i++){ if(S.files[i].name === name){ f = S.files[i]; break; } }
+  if(!f) return;
+
+  var mime = mimeOf(name);
+  if(!mime){
+    toast('这类文件浏览器打不开，改为下载');
+    download(name);
+    return;
+  }
+
+  // 必须同步开窗，否则异步后被弹窗拦截
+  var win = null;
+  try { win = window.open('about:blank', '_blank'); } catch(e){}
+
+  api('/repos/' + S.owner + '/' + VAULT + '/git/blobs/' + f.sha).then(function(blob){
+    var bin = atob((blob.content || '').replace(/\s/g, ''));
+    var arr = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime }));
+    if(win && !win.closed){
+      try { win.location.href = url; }
+      catch(e){ window.open(url, '_blank'); }
+    } else {
+      toast('浏览器拦截了新窗口，已改为下载', 'bad');
+      download(name);
+      return;
+    }
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+  }).catch(function(e){
+    if(win && !win.closed) win.close();
+    toast(e.message, 'bad');
+  });
+}
+
 /* ============ 下载 ============ */
 function download(name){
   var f = null;
@@ -978,6 +1037,7 @@ window.addEventListener('paste', function(e){
 $('list').addEventListener('click', function(e){
   var b = e.target.closest('button');
   if(b){
+    if(b.dataset.op) openFile(b.dataset.op);
     if(b.dataset.dl) download(b.dataset.dl);
     if(b.dataset.rm) confirmDelete(b.dataset.rm);
     return;
