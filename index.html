@@ -187,6 +187,15 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .pinbox input::placeholder{letter-spacing:2px;color:var(--dim2)}
 .hint{font-size:11.5px;color:var(--dim2);margin-top:9px;line-height:1.65}
 .modal{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.pvmask{padding:0!important;display:block!important;background:rgba(5,7,11,.92)}
+.pv{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.pvbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card);flex:none}
+.pvname{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvtip{font-size:11px;color:var(--dim2);white-space:nowrap}
+.pvbtn{padding:6px 14px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);font-size:12.5px;color:var(--txt);flex:none}
+.pvbtn:hover{background:#232c3c}
+.pvf{flex:1;width:100%;border:0;background:#fff}
+@media (max-width:520px){ .pvtip{display:none} }
 
 /* toast */
 #toasts{position:fixed;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
@@ -861,16 +870,23 @@ function mimeOf(name){
   if(m[ext]) return m[ext];
   // 文本类一律用 text/plain，避免 html / svg 里的脚本在页面源下执行
   var text = ['txt','log','md','markdown','json','csv','tsv','xml','yml','yaml','ini','conf','cfg',
-              'js','mjs','ts','css','scss','html','htm','xhtml','svg','sh','bat','ps1','py','java',
+              'js','mjs','ts','css','scss','svg','sh','bat','ps1','py','java',
               'c','h','cpp','go','rs','php','rb','sql','env','gitignore','toml'];
   if(text.indexOf(ext) >= 0) return 'text/plain';
   return null;
+}
+
+function isHtml(name){
+  var e = (name.split('.').pop() || '').toLowerCase();
+  return e === 'html' || e === 'htm' || e === 'xhtml';
 }
 
 function openFile(name){
   var f = null;
   for(var i = 0; i < S.files.length; i++){ if(S.files[i].name === name){ f = S.files[i]; break; } }
   if(!f) return;
+
+  if(isHtml(name)){ previewHtml(f); return; }
 
   var mime = mimeOf(name);
   if(!mime){
@@ -904,6 +920,39 @@ function openFile(name){
 }
 
 /* ============ 下载 ============ */
+function previewHtml(f){
+  var mask = document.createElement('div');
+  mask.className = 'mask pvmask';
+  mask.innerHTML = '<div class="pv">'
+    + '<div class="pvbar">'
+    +   '<span class="pvname">' + esc(f.name) + '</span>'
+    +   '<span class="pvtip">沙箱渲染 · 脚本无法访问本页数据</span>'
+    +   '<button class="pvbtn" data-close>关闭</button>'
+    + '</div>'
+    + '<iframe class="pvf" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-presentation"></iframe>'
+    + '</div>';
+  document.body.appendChild(mask);
+  var fr = mask.querySelector('iframe');
+  mask.querySelector('[data-close]').onclick = function(){ mask.remove(); };
+  document.addEventListener('keydown', function esc_(e){
+    if(e.key === 'Escape'){ mask.remove(); document.removeEventListener('keydown', esc_); }
+  });
+
+  fr.srcdoc = '<body style="font:14px system-ui;color:#8b98ab;display:grid;place-items:center;height:100vh;margin:0">正在加载…</body>';
+
+  api('/repos/' + S.owner + '/' + VAULT + '/git/blobs/' + f.sha).then(function(blob){
+    var bin = atob((blob.content || '').replace(/\s/g, ''));
+    var arr = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: 'text/html' }));
+    fr.removeAttribute('srcdoc');
+    fr.src = url;
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+  }).catch(function(e){
+    fr.srcdoc = '<body style="font:14px system-ui;color:#f85149;padding:24px">加载失败：' + esc(e.message) + '</body>';
+  });
+}
+
 function download(name){
   var f = null;
   for(var i = 0; i < S.files.length; i++){ if(S.files[i].name === name){ f = S.files[i]; break; } }
