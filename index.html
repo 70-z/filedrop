@@ -663,6 +663,14 @@ function handleFiles(fileList){
   next();
 }
 
+/* ============ URL 安全编码（配对链接用） ============ */
+function b64uEncode(str){
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64uDecode(str){
+  return atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+}
+
 /* ============ 便携码加解密 ============ */
 function normPin(v){ return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 
