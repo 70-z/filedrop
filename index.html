@@ -173,8 +173,20 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .modal{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:20px;box-shadow:0 24px 60px -20px #000}
 .modal h3{margin:0 0 8px;font-size:15px;font-weight:600}
 .modal p{margin:0 0 18px;font-size:12.5px;color:var(--dim);line-height:1.65;word-break:break-all}
-.modal .row2{display:flex;gap:9px}
+.modal .row2{display:flex;gap:9px;margin-top:4px}
+.linkbox input{width:100%;padding:10px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#a9c7ff;outline:none}
+.modal .tip{margin:12px 0 0;font-size:11.5px;color:#e3b341;line-height:1.6;background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.22);padding:8px 10px;border-radius:8px}
 .modal .row2 .btn{flex:1}
+
+
+.tabs{display:flex;gap:5px;background:var(--bg2);padding:3px;border-radius:9px;border:1px solid var(--line)}
+.tab{flex:1;padding:7px 10px;border-radius:7px;font-size:12.5px;color:var(--dim);transition:.15s;white-space:nowrap}
+.tab.active{background:var(--card2);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pinbox input{width:100%;padding:13px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2);font-size:17px;letter-spacing:4px;text-align:center;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none;transition:border-color .15s,box-shadow .15s}
+.pinbox input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+.pinbox input::placeholder{letter-spacing:2px;color:var(--dim2)}
+.hint{font-size:11.5px;color:var(--dim2);margin-top:9px;line-height:1.65}
+.modal{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
 
 /* toast */
 #toasts{position:fixed;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
@@ -214,14 +226,29 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <h1>连接你的私有仓库</h1>
       <p class="sub">粘贴一个有 <code style="font-size:11.5px;background:#0e121a;border:1px solid #222b3a;padding:1px 5px;border-radius:5px">Contents: Read and write</code> 权限的 GitHub Token。凭证只存在这台设备的浏览器里。</p>
 
-      <div class="field">
-        <input id="tkInput" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off" spellcheck="false">
-        <button class="eye" id="eyeBtn" title="显示/隐藏" aria-label="显示或隐藏 Token">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
-        </button>
+      <div class="tabs" style="margin:14px 0">
+        <button class="tab active" id="tabToken">用 Token</button>
+        <button class="tab" id="tabPin">用便携码</button>
       </div>
 
-      <button class="btn" id="loginBtn">连接</button>
+      <div id="paneToken">
+        <div class="field">
+          <input id="tkInput" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+          <button class="eye" id="eyeBtn" title="显示/隐藏" aria-label="显示或隐藏 Token">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          </button>
+        </div>
+        <button class="btn" id="loginBtn">连接</button>
+      </div>
+
+      <div id="panePin" class="hide">
+        <div class="pinbox">
+          <input id="pinInput" type="text" placeholder="K7M2QX9P" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
+        </div>
+        <div class="hint">在你自己的设备上设好 8 位便携码之后，任何一台电脑输这 8 位就能进来。</div>
+        <button class="btn" id="pinLoginBtn" style="margin-top:12px">登录</button>
+      </div>
+
       <div class="err hide" id="authErr"></div>
 
       <details class="help">
@@ -250,6 +277,9 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <b>FileDrop</b>
       <span id="whoami">…</span>
     </div>
+    <button class="iconbtn" id="pairBtn" title="在手机上打开">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18.2h2"/></svg>
+    </button>
     <button class="iconbtn" id="refreshBtn" title="刷新">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
     </button>
@@ -375,6 +405,7 @@ function api(path, opts){
     'Accept': HDR_ACCEPT,
     'X-GitHub-Api-Version': '2022-11-28'
   };
+  if(opts.body) headers['Content-Type'] = 'application/json';
   if(opts.headers) for(var k in opts.headers) headers[k] = opts.headers[k];
   return fetch(API + path, {
     method: opts.method || 'GET',
@@ -412,7 +443,7 @@ function connect(token){
   $('loginBtn').innerHTML = '<span class="spin"></span>验证中…';
   $('authErr').classList.add('hide');
   S.token = token;
-  api('/user').then(function(u){
+  return api('/user').then(function(u){
     S.owner = u.login;
     return api('/repos/' + S.owner + '/' + VAULT);
   }).then(function(repo){
@@ -632,6 +663,179 @@ function handleFiles(fileList){
   next();
 }
 
+/* ============ 便携码加解密 ============ */
+function normPin(v){ return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function randPin(n){
+  var cs = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var a = crypto.getRandomValues(new Uint8Array(n));
+  var out = '';
+  for(var i = 0; i < n; i++) out += cs[a[i] % cs.length];
+  return out;
+}
+
+function deriveKey(pin, salt){
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey('raw', enc.encode(pin), { name: 'PBKDF2' }, false, ['deriveKey'])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+}
+
+function encryptToken(pin, token){
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return deriveKey(pin, salt).then(function(key){
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(token));
+  }).then(function(ctBuf){
+    var ct = new Uint8Array(ctBuf);
+    var out = new Uint8Array(4 + 16 + 12 + ct.length);
+    out.set([70, 68, 80, 49], 0);          // 魔数 FDP1
+    out.set(salt, 4);
+    out.set(iv, 20);
+    out.set(ct, 32);
+    var bin = '';
+    for(var i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+    return btoa(bin);
+  });
+}
+
+function decryptToken(pin, b64){
+  var raw;
+  try { raw = atob(String(b64).replace(/\s/g, '')); }
+  catch(e){ return Promise.reject(new Error('便携码数据已损坏')); }
+  var buf = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
+  if(buf.length < 33 || String.fromCharCode(buf[0], buf[1], buf[2], buf[3]) !== 'FDP1'){
+    return Promise.reject(new Error('便携码数据格式不对'));
+  }
+  var salt = buf.slice(4, 20), iv = buf.slice(20, 32), ct = buf.slice(32);
+  return deriveKey(pin, salt).then(function(key){
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct);
+  }).then(function(pt){
+    return new TextDecoder().decode(pt);
+  }).catch(function(){
+    throw new Error('便携码不对，或者已被重置');
+  });
+}
+
+function putPortable(b64){
+  var path = '/repos/' + S.owner + '/filedrop/contents/p.enc';
+  return api(path).then(function(cur){ return cur && cur.sha; }, function(){ return null; })
+    .then(function(sha){
+      var body = { message: 'chore: update portable key', content: btoa(b64) };
+      if(sha) body.sha = sha;
+      return api(path, { method: 'PUT', body: JSON.stringify(body) });
+    });
+}
+
+/* ============ 其他设备登录弹窗 ============ */
+function showLogin(){
+  var link = location.origin + location.pathname + '#k=' + b64uEncode(S.token);
+  var mask = document.createElement('div');
+  mask.className = 'mask';
+  mask.innerHTML = '<div class="modal"><h3>其他设备怎么登录</h3>'
+    + '<div class="tabs" style="margin:13px 0">'
+    +   '<button class="tab active" data-t="phone">手机 / 链接</button>'
+    +   '<button class="tab" data-t="pin">8 位便携码</button>'
+    + '</div>'
+    + '<div data-p="phone">'
+    +   '<p>把这条链接发给自己（微信文件传输助手、邮件、备忘录都行），在那个设备上点开就会自动登录。</p>'
+    +   '<div class="linkbox"><input id="pairLink" readonly value="' + esc(link) + '"></div>'
+    +   '<div class="row2" style="margin-top:12px"><button class="btn ghost" data-close>关闭</button><button class="btn" data-copy>复制链接</button></div>'
+    +   '<div class="tip">链接里带着你的 Token，等同于密码，别发给别人。用完后把那条消息删掉。</div>'
+    + '</div>'
+    + '<div data-p="pin" class="hide">'
+    +   '<p id="pinState">正在检查…</p>'
+    +   '<div class="pinbox"><input id="pinSet" maxlength="12" placeholder="8 位字母数字" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>'
+    +   '<div class="row2" style="margin-top:12px"><button class="btn ghost" data-close>关闭</button><button class="btn" data-save>生成便携码</button></div>'
+    +   '<div class="tip">密文存在公开仓库 filedrop 的 p.enc 里，没有这 8 位就是一堆乱码。别用生日、手机号这种。</div>'
+    + '</div>'
+    + '</div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click', function(e){ if(e.target === mask) mask.remove(); });
+  mask.querySelector('[data-close]').onclick = function(){ mask.remove(); };
+
+  var pinInputEl = mask.querySelector('#pinSet');
+  pinInputEl.value = randPin(8);
+  pinInputEl.addEventListener('input', function(){ this.value = normPin(this.value); });
+
+  mask.querySelectorAll('.tab').forEach(function(b){
+    b.onclick = function(){
+      mask.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      mask.querySelectorAll('[data-p]').forEach(function(x){ x.classList.add('hide'); });
+      mask.querySelector('[data-p="' + b.dataset.t + '"]').classList.remove('hide');
+      if(b.dataset.t === 'pin') checkPinState(mask);
+    };
+  });
+
+  mask.querySelector('[data-copy]').onclick = function(){
+    var inp = mask.querySelector('#pairLink');
+    inp.focus(); inp.select();
+    var done = function(){ toast('已复制，发到那台设备上打开', 'ok'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(done, function(){ document.execCommand('copy'); done(); });
+    } else { document.execCommand('copy'); done(); }
+  };
+
+  mask.querySelector('[data-save]').onclick = function(){
+    var btn = this;
+    var pin = normPin(pinInputEl.value);
+    if(pin.length !== 8){ toast('便携码要正好 8 位', 'bad'); return; }
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>生成中';
+    encryptToken(pin, S.token).then(putPortable).then(function(){
+      btn.disabled = false;
+      btn.textContent = '更新便携码';
+      mask.querySelector('#pinState').innerHTML =
+        '<span style="color:#3fb950">已生效</span> · 任何设备输 <b style="color:#e6edf5;letter-spacing:1px">' + pin + '</b> 就能登录';
+      toast('便携码已设置：' + pin, 'ok');
+    }).catch(function(e){
+      btn.disabled = false;
+      btn.textContent = '生成便携码';
+      toast(e.message || '生成失败', 'bad');
+    });
+  };
+}
+
+function checkPinState(mask){
+  var el = mask.querySelector('#pinState');
+  fetch('./p.enc?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+    if(r.ok){
+      el.innerHTML = '<span style="color:#3fb950">已设置过便携码</span> · 想换一个就在下面输入新的 8 位';
+      mask.querySelector('#pinSet').value = '';
+    } else {
+      el.textContent = '还没有设置过便携码，先定一个 8 位码';
+    }
+  }).catch(function(){
+    el.textContent = '还没有设置过便携码，先定一个 8 位码';
+  });
+}
+
+function pinLogin(){
+  var pin = normPin($('pinInput').value);
+  if(pin.length !== 8){ authErr('便携码是 8 位字母数字'); return; }
+  var btn = $('pinLoginBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>解密中…';
+  $('authErr').classList.add('hide');
+  fetch('./p.enc?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){
+      if(!r.ok) throw new Error('这个站点上还没有设置过便携码，先用 Token 登录一次去设置');
+      return r.text();
+    })
+    .then(function(txt){ return decryptToken(pin, txt.trim()); })
+    .then(function(token){ S.token = token; return connect(token); })
+    .catch(function(e){
+      authErr(e.message || '解密失败');
+      btn.disabled = false;
+      btn.textContent = '登录';
+    });
+}
+
 /* ============ 下载 ============ */
 function download(name){
   var f = null;
@@ -692,6 +896,19 @@ function confirmDelete(name){
 /* ============ 事件绑定 ============ */
 $('loginBtn').addEventListener('click', function(){ connect($('tkInput').value); });
 $('tkInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') connect($('tkInput').value); });
+$('pinLoginBtn').addEventListener('click', pinLogin);
+$('pinInput').addEventListener('input', function(){ this.value = normPin(this.value); });
+$('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') pinLogin(); });
+$('tabToken').addEventListener('click', function(){
+  $('tabToken').classList.add('active'); $('tabPin').classList.remove('active');
+  $('paneToken').classList.remove('hide'); $('panePin').classList.add('hide');
+  $('authErr').classList.add('hide');
+});
+$('tabPin').addEventListener('click', function(){
+  $('tabPin').classList.add('active'); $('tabToken').classList.remove('active');
+  $('panePin').classList.remove('hide'); $('paneToken').classList.add('hide');
+  $('authErr').classList.add('hide');
+});
 $('eyeBtn').addEventListener('click', function(){
   var i = $('tkInput');
   i.type = i.type === 'password' ? 'text' : 'password';
@@ -704,6 +921,7 @@ $('logoutBtn').addEventListener('click', function(){
   $('tkInput').value = '';
   showAuth();
 });
+$('pairBtn').addEventListener('click', showLogin);
 $('refreshBtn').addEventListener('click', function(){ loadFiles(); toast('已刷新'); });
 $('searchInput').addEventListener('input', function(){ render(); });
 
@@ -761,10 +979,25 @@ $('list').addEventListener('click', function(e){
 });
 
 /* ============ 启动 ============ */
-if(S.token){
-  connect(S.token);
-} else {
-  showAuth();
+// 支持通过 #k=<token> 链接一键登录（用户在手机上点开时触发）
+var booted = false;
+if(location.hash.indexOf('#k=') === 0){
+  var pairToken = '';
+  try { pairToken = b64uDecode(location.hash.slice(3)); } catch(e){ pairToken = ''; }
+  // 立刻把 hash 从地址栏抹掉，避免被截图/历史记录带走
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
+  if(pairToken){
+    booted = true;
+    S.token = pairToken;
+    connect(pairToken);
+  }
+}
+if(!booted){
+  if(S.token){
+    connect(S.token);
+  } else {
+    showAuth();
+  }
 }
 })();
 </script>
