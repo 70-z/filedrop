@@ -245,7 +245,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <details class="help">
         <summary>存在哪里？</summary>
         <ol>
-          <li>桶：<code>sub2api-backup</code>，目录：<code>filedrop/</code></li>
+          <li>桶：<code>filedrop</code>（私有，独立专用）</li>
           <li>端点：<code>cn-sy1.rains3.com</code></li>
           <li>凭证只存在这台设备的 localStorage，不会上传</li>
         </ol>
@@ -316,8 +316,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 
 var HOST='cn-sy1.rains3.com';
 var REGION='cn-sy1';
-var BUCKET='sub2api-backup';
-var PREFIX='filedrop/';
+var BUCKET='filedrop';
+var PREFIX='';
 var MAX_BYTES=2*1024*1024*1024;
 
 var S={
@@ -480,7 +480,7 @@ function connect(ak,sk){
   s3('GET','',{'list-type':'2','prefix':PREFIX,'max-keys':'1'}).then(function(){
     localStorage.setItem('r3.ak',S.ak);
     localStorage.setItem('r3.sk',S.sk);
-    $('whoami').textContent=BUCKET+' / '+PREFIX;
+    $('whoami').textContent=PREFIX?BUCKET+' / '+PREFIX:BUCKET;
     showApp();
     loadFiles();
   }).catch(function(e){
