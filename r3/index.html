@@ -151,7 +151,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 /* 列表 */
 .list{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .list:empty{display:none}
-.row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--card);transition:background .13s;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--card);transition:background .13s}
 .row:hover{background:var(--card2)}
 .ficon{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 .meta{flex:1;min-width:0}
@@ -188,6 +188,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .pinbox input::placeholder{letter-spacing:2px;color:var(--dim2)}
 .hint{font-size:11.5px;color:var(--dim2);margin-top:9px;line-height:1.65}
 .modal{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.rn{width:100%;padding:11px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:13.5px;outline:none;margin-bottom:14px}
+.rn:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
 
 /* toast */
 #toasts{position:fixed;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
@@ -208,8 +210,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   main{padding:12px 12px calc(34px + var(--sab))}
   .drop{padding:22px 14px}
   .meta .dt .sz{display:none}
-  .acts button{width:29px;height:29px}
-  .acts svg{width:14.5px;height:14.5px}
+  .acts button{width:27px;height:27px}
+  .acts svg{width:14px;height:14px}
 }
 
 </style>
@@ -669,6 +671,7 @@ function render(){
       +'</div>'
       +'<div class="acts">'
       +  '<button data-op="'+esc(f.name)+'" title="在浏览器中打开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>'
+      +  '<button data-rn="'+esc(f.name)+'" title="重命名"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2 2 0 0 0-2.8-2.8L5 17.2V20z"/><path d="M14.5 6.5l3 3"/></svg></button>'
       +  '<button data-dl="'+esc(f.name)+'" title="下载"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg></button>'
       +  '<button class="del" data-rm="'+esc(f.name)+'" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
       +'</div></div>';
@@ -790,6 +793,83 @@ function confirmDelete(name){
       mask.remove(); toast('已删除','ok'); loadFiles();
     }).catch(function(err){
       btn.disabled=false; btn.textContent='删除'; toast(err.message,'bad');
+    });
+  };
+}
+
+/* ---------- 重命名 ---------- */
+function copyObject(srcKey,dstKey){
+  var path='/'+BUCKET+'/'+encPath(dstKey);
+  var src='/'+BUCKET+'/'+encPath(srcKey);
+  var t=nowStamp(), ds=t.ds, amz=t.amz;
+  var ph='UNSIGNED-PAYLOAD';
+  var ch='host:'+HOST+'\nx-amz-content-sha256:'+ph+'\nx-amz-copy-source:'+src+'\nx-amz-date:'+amz+'\n';
+  var sh='host;x-amz-content-sha256;x-amz-copy-source;x-amz-date';
+  var cr=[ 'PUT', path, '', ch, sh, ph ].join('\n');
+  var scope=ds+'/'+REGION+'/s3/aws4_request';
+  return sha256Hex(cr).then(function(crh){
+    var sts=['AWS4-HMAC-SHA256',amz,scope,crh].join('\n');
+    return signingKey(ds).then(function(k){return hmacBytes(k,sts);}).then(function(sig){
+      return fetch('https://'+HOST+path,{
+        method:'PUT',
+        headers:{
+          'x-amz-copy-source':src,
+          'x-amz-date':amz,
+          'x-amz-content-sha256':ph,
+          'Authorization':'AWS4-HMAC-SHA256 Credential='+S.ak+'/'+scope+', SignedHeaders='+sh+', Signature='+toHex(sig)
+        },
+        cache:'no-store'
+      });
+    });
+  });
+}
+
+function confirmRename(name){
+  var f=findFile(name);
+  if(!f) return;
+  var mask=document.createElement('div');
+  mask.className='mask';
+  mask.innerHTML='<div class="modal"><h3>重命名</h3>'
+    +'<input class="rn" id="rnInput" value="'+esc(name)+'" autocomplete="off" spellcheck="false">'
+    +'<div class="row2"><button class="btn ghost" data-no>取消</button><button class="btn" data-yes>确定</button></div></div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){if(e.target===mask) mask.remove();});
+  var inp=mask.querySelector('#rnInput');
+  setTimeout(function(){ inp.focus(); },60);
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter') mask.querySelector('[data-yes]').click();
+    if(e.key==='Escape') mask.remove();
+  });
+  mask.querySelector('[data-no]').onclick=function(){mask.remove();};
+  mask.querySelector('[data-yes]').onclick=function(){
+    var btn=this;
+    var nn=inp.value.trim();
+    if(!nn){ toast('名字不能为空','bad'); return; }
+    if(nn===name){ mask.remove(); return; }
+    if(/[\/\\]/.test(nn)){ toast('名字里不能有斜杠','bad'); return; }
+    for(var i=0;i<S.files.length;i++){
+      if(S.files[i].name===nn){ toast('已经有一个同名文件了','bad'); return; }
+    }
+    btn.disabled=true; btn.innerHTML='<span class="spin"></span>处理中';
+    copyObject(f.key, nn).then(function(res){
+      if(!res.ok) return res.text().then(function(t){
+        var m=/<Message>([^<]*)<\/Message>/.exec(t);
+        throw new Error(m?m[1]:('HTTP '+res.status));
+      });
+      return res.text().then(function(t){
+        if(/<Error>/.test(t)){
+          var m=/<Message>([^<]*)<\/Message>/.exec(t);
+          throw new Error(m?m[1]:'复制失败');
+        }
+        return s3('DELETE', f.key);
+      });
+    }).then(function(){
+      mask.remove();
+      toast('已重命名为 '+nn,'ok');
+      loadFiles();
+    }).catch(function(e){
+      btn.disabled=false; btn.textContent='确定';
+      toast(e.message||'重命名失败','bad');
     });
   };
 }
@@ -940,12 +1020,10 @@ $('list').addEventListener('click',function(e){
   var b=e.target.closest('button');
   if(b){
     if(b.dataset.op) openFile(b.dataset.op);
+    if(b.dataset.rn) confirmRename(b.dataset.rn);
     if(b.dataset.dl) download(b.dataset.dl);
     if(b.dataset.rm) confirmDelete(b.dataset.rm);
-    return;
   }
-  var row=e.target.closest('.row');
-  if(row&&row.dataset.file) download(row.dataset.file);
 });
 
 /* ---------- 启动 ---------- */
