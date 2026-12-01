@@ -452,6 +452,7 @@ function loadFiles(){
         if(n.path.indexOf(DIR + '/') !== 0) return;
         var name = n.path.slice(DIR.length + 1);
         if(!name || name.indexOf('/') >= 0) return;
+        if(name.charAt(0) === '.') return;   // 过滤 .keep / .gitignore 等隐藏文件
         out.push({ name: name, path: n.path, sha: n.sha, size: n.size });
       });
       out.sort(function(a,b){ return a.name.localeCompare(b.name, 'zh'); });
