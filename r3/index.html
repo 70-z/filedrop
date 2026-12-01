@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<meta name="referrer" content="no-referrer">
+<title>FileDrop R3 · 大文件站</title>
+<style>
+
+:root{
+  --bg:#0a0d12;
+  --bg2:#0e121a;
+  --card:#121721;
+  --card2:#161c28;
+  --line:#222b3a;
+  --line2:#2d3849;
+  --txt:#e6edf5;
+  --dim:#8b98ab;
+  --dim2:#5f6b7d;
+  --acc:#4f8cff;
+  --acc2:#8b5cf6;
+  --ok:#3fb950;
+  --warn:#d29922;
+  --err:#f85149;
+  --r:14px;
+  --sat:env(safe-area-inset-top);
+  --sab:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 500px at 12% -8%,rgba(79,140,255,.13),transparent 60%),
+                   radial-gradient(800px 500px at 92% 4%,rgba(139,92,246,.11),transparent 58%);
+  background-attachment:fixed;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;color:inherit}
+::selection{background:rgba(79,140,255,.32)}
+.hide{display:none!important}
+
+/* ---------- 登录 ---------- */
+#authWrap{min-height:100vh;display:grid;place-items:center;padding:24px calc(18px + env(safe-area-inset-right)) calc(24px + var(--sab)) calc(18px + env(safe-area-inset-left))}
+.auth{width:100%;max-width:420px}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:26px;justify-content:center}
+.mark{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(140deg,var(--acc),var(--acc2));
+  display:grid;place-items:center;box-shadow:0 8px 22px -8px rgba(79,140,255,.7);
+}
+.mark svg{width:20px;height:20px}
+.brand b{font-size:17px;letter-spacing:.2px;font-weight:650}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.panel h1{margin:0 0 6px;font-size:16px;font-weight:600}
+.panel p.sub{margin:0 0 18px;color:var(--dim);font-size:13px;line-height:1.6}
+.field{position:relative;margin-bottom:12px}
+.field input{
+  width:100%;padding:12px 44px 12px 13px;border-radius:10px;
+  background:var(--bg2);border:1px solid var(--line2);outline:none;
+  font-size:14px;transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+.field input::placeholder{color:var(--dim2)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:8px;color:var(--dim);display:grid;place-items:center}
+.eye:hover{background:var(--card2);color:var(--txt)}
+.btn{
+  width:100%;padding:12px;border-radius:10px;font-weight:600;font-size:14px;
+  background:linear-gradient(140deg,var(--acc),#6f7dff);color:#fff;
+  transition:filter .15s,transform .08s;box-shadow:0 8px 20px -10px rgba(79,140,255,.9);
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;filter:none}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:hover{background:#1c2331}
+.btn.danger{background:rgba(248,81,73,.14);color:#ff8a84;border:1px solid rgba(248,81,73,.3);box-shadow:none}
+.err{margin-top:12px;font-size:12.5px;color:#ff9b95;background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.24);padding:9px 11px;border-radius:9px;line-height:1.5}
+details.help{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+details.help summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none;list-style:none}
+details.help summary::-webkit-details-marker{display:none}
+details.help summary::before{content:"› ";display:inline-block;transition:transform .15s}
+details.help[open] summary::before{transform:rotate(90deg)}
+details.help ol{margin:10px 0 0;padding-left:18px;color:var(--dim);font-size:12.5px;line-height:1.75}
+details.help code{background:var(--bg2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;font-size:11.5px;color:#a9c7ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+details.help a{color:#7aa7ff;text-decoration:none}
+.foot{margin-top:18px;text-align:center;font-size:11.5px;color:var(--dim2)}
+
+/* ---------- 主界面 ---------- */
+header{
+  position:sticky;top:0;z-index:30;
+  padding:calc(12px + var(--sat)) 16px 12px;
+  background:rgba(10,13,18,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.hwrap{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header .mark{width:32px;height:32px;border-radius:9px}
+header .mark svg{width:17px;height:17px}
+.htxt{min-width:0;flex:1}
+.htxt b{display:block;font-size:14px;font-weight:650;line-height:1.25}
+.htxt span{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--dim);flex:none;transition:.15s}
+.iconbtn:hover{background:var(--card2);color:var(--txt)}
+.iconbtn svg{width:17px;height:17px}
+
+main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
+
+/* 上传区 */
+.drop{
+  border:1.5px dashed var(--line2);border-radius:var(--r);
+  background:linear-gradient(180deg,rgba(22,28,40,.85),rgba(18,23,33,.6));
+  padding:26px 18px;text-align:center;cursor:pointer;
+  transition:border-color .18s,background .18s,transform .1s;
+}
+.drop:hover{border-color:#3d4d66;background:rgba(24,31,44,.9)}
+.drop.over{border-color:var(--acc);background:rgba(79,140,255,.09);transform:scale(.995)}
+.drop .up{width:42px;height:42px;margin:0 auto 12px;border-radius:12px;background:rgba(79,140,255,.12);display:grid;place-items:center;color:#7aa7ff}
+.drop .up svg{width:21px;height:21px}
+.drop b{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.drop small{color:var(--dim);font-size:12.5px}
+.drop small em{font-style:normal;color:#7aa7ff}
+.pill{display:inline-block;margin-top:10px;font-size:11px;color:var(--dim2);border:1px solid var(--line);border-radius:20px;padding:2px 9px}
+
+/* 进度 */
+.queue{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.qitem{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.qtop{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:12.5px}
+.qname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.qpct{color:var(--dim);font-variant-numeric:tabular-nums;font-size:11.5px;flex:none}
+.bar{height:4px;border-radius:3px;background:#1d2532;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .22s ease}
+.qitem.done .bar i{background:var(--ok)}
+.qitem.fail .bar i{background:var(--err)}
+.qitem.fail .qpct{color:#ff8a84}
+
+/* 工具条 */
+.tools{display:flex;align-items:center;gap:9px;margin:20px 0 10px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:170px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--dim2);pointer-events:none}
+.search input{
+  width:100%;padding:9px 12px 9px 33px;border-radius:9px;
+  background:var(--card);border:1px solid var(--line);outline:none;font-size:13px;
+}
+.search input:focus{border-color:var(--line2);background:var(--card2)}
+.search input::placeholder{color:var(--dim2)}
+.stat{font-size:12px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat b{color:var(--txt);font-weight:600}
+
+/* 列表 */
+.list{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.list:empty{display:none}
+.row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--card);transition:background .13s;cursor:pointer}
+.row:hover{background:var(--card2)}
+.ficon{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.meta{flex:1;min-width:0}
+.meta .nm{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.meta .dt{font-size:11.5px;color:var(--dim2);margin-top:1px;display:flex;gap:7px;align-items:center}
+.meta .dt i{font-style:normal;opacity:.45}
+.acts{display:flex;gap:2px;flex:none}
+.acts button{width:31px;height:31px;border-radius:8px;display:grid;place-items:center;color:var(--dim);transition:.13s}
+.acts button:hover{background:#232c3c;color:var(--txt)}
+.acts button.del:hover{background:rgba(248,81,73,.14);color:#ff8a84}
+.acts svg{width:15.5px;height:15.5px}
+
+.empty{text-align:center;padding:46px 20px;color:var(--dim2)}
+.empty svg{width:38px;height:38px;opacity:.5;margin-bottom:12px}
+.empty b{display:block;color:var(--dim);font-size:13.5px;font-weight:500;margin-bottom:4px}
+.empty span{font-size:12.5px}
+
+/* 弹层 */
+.mask{position:fixed;inset:0;background:rgba(5,7,11,.72);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;z-index:90}
+.modal{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:20px;box-shadow:0 24px 60px -20px #000}
+.modal h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.modal p{margin:0 0 18px;font-size:12.5px;color:var(--dim);line-height:1.65;word-break:break-all}
+.modal .row2{display:flex;gap:9px;margin-top:4px}
+.linkbox input{width:100%;padding:10px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#a9c7ff;outline:none}
+.modal .tip{margin:12px 0 0;font-size:11.5px;color:#e3b341;line-height:1.6;background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.22);padding:8px 10px;border-radius:8px}
+.modal .row2 .btn{flex:1}
+
+
+.tabs{display:flex;gap:5px;background:var(--bg2);padding:3px;border-radius:9px;border:1px solid var(--line)}
+.tab{flex:1;padding:7px 10px;border-radius:7px;font-size:12.5px;color:var(--dim);transition:.15s;white-space:nowrap}
+.tab.active{background:var(--card2);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pinbox input{width:100%;padding:13px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2);font-size:17px;letter-spacing:4px;text-align:center;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none;transition:border-color .15s,box-shadow .15s}
+.pinbox input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+.pinbox input::placeholder{letter-spacing:2px;color:var(--dim2)}
+.hint{font-size:11.5px;color:var(--dim2);margin-top:9px;line-height:1.65}
+.modal{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+
+/* toast */
+#toasts{position:fixed;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
+.toast{
+  background:#1b2432;border:1px solid var(--line2);color:var(--txt);
+  padding:9px 15px;border-radius:10px;font-size:12.5px;
+  box-shadow:0 12px 30px -12px #000;animation:tin .22s ease both;
+  max-width:100%;text-align:center;
+}
+.toast.ok{border-color:rgba(63,185,80,.4)}
+.toast.bad{border-color:rgba(248,81,73,.45);color:#ffb3ae}
+@keyframes tin{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:7px;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (max-width:520px){
+  main{padding:12px 12px calc(34px + var(--sab))}
+  .drop{padding:22px 14px}
+  .meta .dt .sz{display:none}
+  .acts button{width:29px;height:29px}
+  .acts svg{width:14.5px;height:14.5px}
+}
+
+</style>
+</head>
+<body>
+
+<div id="authWrap">
+  <div class="auth">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </div>
+      <b>FileDrop R3</b>
+    </div>
+
+    <div class="panel">
+      <h1>连接对象存储</h1>
+      <p class="sub">填 R3 的 Access Key 和 Secret Key。文件直传对象存储，不经过任何中转。</p>
+
+      <div class="field">
+        <input id="akInput" placeholder="Access Key" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <input id="skInput" type="password" placeholder="Secret Key" autocomplete="off" spellcheck="false">
+        <button class="eye" id="eyeBtn" title="显示/隐藏" aria-label="显示或隐藏">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+        </button>
+      </div>
+
+      <button class="btn" id="loginBtn">连接</button>
+      <div class="err hide" id="authErr"></div>
+
+      <details class="help">
+        <summary>存在哪里？</summary>
+        <ol>
+          <li>桶：<code>sub2api-backup</code>，目录：<code>filedrop/</code></li>
+          <li>端点：<code>cn-sy1.rains3.com</code></li>
+          <li>凭证只存在这台设备的 localStorage，不会上传</li>
+        </ol>
+      </details>
+    </div>
+    <div class="foot">文件直传对象存储 · 单文件不设上限</div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+   <div class="hwrap">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    </div>
+    <div class="htxt">
+      <b>FileDrop R3</b>
+      <span id="whoami">…</span>
+    </div>
+    <button class="iconbtn" id="pairBtn" title="在其他设备打开">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18.2h2"/></svg>
+    </button>
+    <button class="iconbtn" id="refreshBtn" title="刷新">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="iconbtn" id="logoutBtn" title="断开连接">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+    </button>
+   </div>
+  </header>
+
+  <main>
+    <div class="drop" id="drop">
+      <div class="up">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M20 17v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/></svg>
+      </div>
+      <b>点击选择文件，或拖到这里</b>
+      <small>手机上也可以直接粘贴（<em>Ctrl/长按 V</em>）</small>
+      <div class="pill" id="limitTip">直传对象存储</div>
+      <input type="file" id="fileInput" multiple hidden>
+    </div>
+
+    <div class="queue" id="queue"></div>
+
+    <div class="tools">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" placeholder="搜索文件…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="stat" id="stat"></div>
+    </div>
+
+    <div class="list" id="list"></div>
+
+    <div class="empty" id="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2a2 2 0 0 1 1.6.8l.9 1.2h7.3A1.5 1.5 0 0 1 20 9.5v8A1.5 1.5 0 0 1 18.5 19h-14A1.5 1.5 0 0 1 3 17.5z"/></svg>
+      <b>还没有文件</b>
+      <span>上传第一个文件，直传对象存储</span>
+    </div>
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+'use strict';
+
+var HOST='cn-sy1.rains3.com';
+var REGION='cn-sy1';
+var BUCKET='sub2api-backup';
+var PREFIX='filedrop/';
+var MAX_BYTES=2*1024*1024*1024;
+
+var S={
+  ak:localStorage.getItem('r3.ak')||'',
+  sk:localStorage.getItem('r3.sk')||'',
+  files:[], loaded:false, uploading:false
+};
+
+var $=function(id){return document.getElementById(id);};
+
+function fmtSize(n){
+  if(n===null||n===undefined) return '—';
+  if(n<1024) return n+' B';
+  var u=['KB','MB','GB','TB'],i=-1;
+  do{n/=1024;i++;}while(n>=1024&&i<u.length-1);
+  return (n<10?n.toFixed(1):Math.round(n))+' '+u[i];
+}
+function fmtTime(iso){
+  if(!iso) return '';
+  var d=new Date(iso),diff=(Date.now()-d.getTime())/1000;
+  if(diff<60) return '刚刚';
+  if(diff<3600) return Math.floor(diff/60)+' 分钟前';
+  if(diff<86400) return Math.floor(diff/3600)+' 小时前';
+  if(diff<86400*7) return Math.floor(diff/86400)+' 天前';
+  var p=function(x){return x<10?'0'+x:''+x;};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function toast(msg,kind){
+  var el=document.createElement('div');
+  el.className='toast'+(kind?' '+kind:'');
+  el.textContent=msg;
+  $('toasts').appendChild(el);
+  setTimeout(function(){
+    el.style.transition='opacity .25s,transform .25s';
+    el.style.opacity='0'; el.style.transform='translateY(6px)';
+    setTimeout(function(){el.remove();},260);
+  }, kind==='bad'?4200:2200);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function iconColor(name){
+  var ext=(name.split('.').pop()||'').toLowerCase();
+  var map={pdf:'#f85149',zip:'#d29922',rar:'#d29922','7z':'#d29922',gz:'#d29922',tar:'#d29922',
+    png:'#3fb950',jpg:'#3fb950',jpeg:'#3fb950',gif:'#3fb950',webp:'#3fb950',svg:'#3fb950',heic:'#3fb950',
+    mp4:'#a371f7',mov:'#a371f7',mkv:'#a371f7',avi:'#a371f7',webm:'#a371f7',
+    mp3:'#db61a2',wav:'#db61a2',flac:'#db61a2',m4a:'#db61a2',aac:'#db61a2',
+    doc:'#4f8cff',docx:'#4f8cff',txt:'#8b98ab',md:'#8b98ab',rtf:'#4f8cff',
+    xls:'#3fb950',xlsx:'#3fb950',csv:'#3fb950',ppt:'#d29922',pptx:'#d29922',
+    apk:'#3fb950',exe:'#8b98ab',dmg:'#8b98ab',iso:'#8b98ab'};
+  return map[ext]||'#5f6b7d';
+}
+
+/* ---------- SigV4 ---------- */
+function toHex(a){var s='';for(var i=0;i<a.length;i++)s+=(a[i]<16?'0':'')+a[i].toString(16);return s;}
+function sha256Hex(input){
+  var d=typeof input==='string'?new TextEncoder().encode(input):input;
+  return crypto.subtle.digest('SHA-256',d).then(function(b){return toHex(new Uint8Array(b));});
+}
+function hmacBytes(key,msg){
+  return crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign'])
+    .then(function(k){return crypto.subtle.sign('HMAC',k,new TextEncoder().encode(msg));})
+    .then(function(s){return new Uint8Array(s);});
+}
+function uriEncode(str){
+  return encodeURIComponent(str).replace(/[!'()*]/g,function(c){
+    return '%'+c.charCodeAt(0).toString(16).toUpperCase();
+  });
+}
+function encPath(p){return p.split('/').map(uriEncode).join('/');}
+function encQ(q){
+  return Object.keys(q).sort().map(function(k){
+    return uriEncode(k)+'='+uriEncode(q[k]);
+  }).join('&');
+}
+function nowStamp(){
+  var iso=new Date().toISOString();
+  var a=iso.slice(0,4)+iso.slice(5,7)+iso.slice(8,10)+'T'+iso.slice(11,13)+iso.slice(14,16)+iso.slice(17,19)+'Z';
+  return {amz:a, ds:a.slice(0,8)};
+}
+function signingKey(ds){
+  var k=new TextEncoder().encode('AWS4'+S.sk);
+  return hmacBytes(k,ds)
+    .then(function(x){return hmacBytes(x,REGION);})
+    .then(function(x){return hmacBytes(x,'s3');})
+    .then(function(x){return hmacBytes(x,'aws4_request');});
+}
+function signHeaders(method,path,query,payloadHash){
+  var t=nowStamp(), ds=t.ds, amz=t.amz;
+  var cq=encQ(query||{});
+  var ch='host:'+HOST+'\nx-amz-content-sha256:'+payloadHash+'\nx-amz-date:'+amz+'\n';
+  var sh='host;x-amz-content-sha256;x-amz-date';
+  var cr=[method,path,cq,ch,sh,payloadHash].join('\n');
+  var scope=ds+'/'+REGION+'/s3/aws4_request';
+  return sha256Hex(cr).then(function(crh){
+    var sts=['AWS4-HMAC-SHA256',amz,scope,crh].join('\n');
+    return signingKey(ds).then(function(k){return hmacBytes(k,sts);}).then(function(sig){
+      return {
+        url:'https://'+HOST+path+(cq?'?'+cq:''),
+        headers:{
+          'x-amz-date':amz,
+          'x-amz-content-sha256':payloadHash,
+          'Authorization':'AWS4-HMAC-SHA256 Credential='+S.ak+'/'+scope+', SignedHeaders='+sh+', Signature='+toHex(sig)
+        }
+      };
+    });
+  });
+}
+function presign(method,key,params,expires){
+  var t=nowStamp(), ds=t.ds, amz=t.amz;
+  var path='/'+BUCKET+(key?'/'+encPath(key):'');
+  var q={};
+  for(var k in (params||{})) q[k]=params[k];
+  q['X-Amz-Algorithm']='AWS4-HMAC-SHA256';
+  q['X-Amz-Credential']=S.ak+'/'+ds+'/'+REGION+'/s3/aws4_request';
+  q['X-Amz-Date']=amz;
+  q['X-Amz-Expires']=String(expires||600);
+  q['X-Amz-SignedHeaders']='host';
+  var cq=encQ(q);
+  var cr=[method,path,cq,'host:'+HOST+'\n','host','UNSIGNED-PAYLOAD'].join('\n');
+  var scope=ds+'/'+REGION+'/s3/aws4_request';
+  return sha256Hex(cr).then(function(crh){
+    var sts=['AWS4-HMAC-SHA256',amz,scope,crh].join('\n');
+    return signingKey(ds).then(function(k){return hmacBytes(k,sts);}).then(function(sig){
+      q['X-Amz-Signature']=toHex(sig);
+      return 'https://'+HOST+path+'?'+encQ(q);
+    });
+  });
+}
+function s3(method,key,query,body){
+  var path='/'+BUCKET+(key?'/'+encPath(key):'');
+  return sha256Hex(body||'').then(function(ph){
+    return signHeaders(method,path,query,ph);
+  }).then(function(r){
+    return fetch(r.url,{method:method,headers:r.headers,body:body||undefined,cache:'no-store'});
+  }).then(function(res){
+    if(res.ok) return res;
+    return res.text().then(function(t){
+      var m='HTTP '+res.status;
+      var mt=/<Message>([^<]*)<\/Message>/.exec(t); if(mt&&mt[1]) m=mt[1];
+      var cd=/<Code>([^<]*)<\/Code>/.exec(t);
+      if(cd&&cd[1]==='NoSuchKey') m='文件不存在';
+      if(res.status===403) m='凭证无效或没有该桶的权限';
+      throw new Error(m);
+    });
+  });
+}
+
+/* ---------- 认证 ---------- */
+function showApp(){$('authWrap').classList.add('hide');$('app').classList.remove('hide');}
+function showAuth(){$('app').classList.add('hide');$('authWrap').classList.remove('hide');}
+function authErr(m){var e=$('authErr');e.textContent=m;e.classList.remove('hide');}
+
+function connect(ak,sk){
+  S.ak=String(ak||'').trim();
+  S.sk=String(sk||'').trim();
+  if(!S.ak||!S.sk){authErr('Access Key 和 Secret Key 都要填');return;}
+  $('loginBtn').disabled=true;
+  $('loginBtn').innerHTML='<span class="spin"></span>验证中…';
+  $('authErr').classList.add('hide');
+  var probe=(S.sk.length>7);
+  s3('GET','',{'list-type':'2','prefix':PREFIX,'max-keys':'1'}).then(function(){
+    localStorage.setItem('r3.ak',S.ak);
+    localStorage.setItem('r3.sk',S.sk);
+    $('whoami').textContent=BUCKET+' / '+PREFIX;
+    showApp();
+    loadFiles();
+  }).catch(function(e){
+    authErr(e.message||'连接失败');
+  }).then(function(){
+    $('loginBtn').disabled=false;
+    $('loginBtn').textContent='连接';
+  });
+}
+
+/* ---------- 列表 ---------- */
+function loadFiles(){
+  S.loaded=false; renderStat();
+  s3('GET','',{'list-type':'2','prefix':PREFIX,'max-keys':'1000'}).then(function(res){
+    return res.text();
+  }).then(function(xml){
+    var doc=new DOMParser().parseFromString(xml,'application/xml');
+    var nodes=doc.getElementsByTagName('Contents');
+    var out=[];
+    for(var i=0;i<nodes.length;i++){
+      var keyEl=nodes[i].getElementsByTagName('Key')[0];
+      if(!keyEl) continue;
+      var key=keyEl.textContent;
+      if(key===PREFIX||key.charAt(key.length-1)==='/') continue;
+      var name=key.slice(PREFIX.length);
+      if(!name||name.indexOf('/')>=0) continue;
+      if(name.charAt(0)==='.') continue;
+      var sizeEl=nodes[i].getElementsByTagName('Size')[0];
+      var tmEl=nodes[i].getElementsByTagName('LastModified')[0];
+      out.push({name:name,key:key,size:sizeEl?parseInt(sizeEl.textContent,10):0,time:tmEl?tmEl.textContent:''});
+    }
+    out.sort(function(a,b){return a.name.localeCompare(b.name,'zh');});
+    S.files=out; S.loaded=true; render();
+  }).catch(function(e){
+    S.loaded=true; toast(e.message,'bad'); render();
+  });
+}
+
+/* ---------- 渲染 ---------- */
+function renderStat(){
+  var n=S.files.length,total=0;
+  S.files.forEach(function(f){total+=(f.size||0);});
+  $('stat').innerHTML=S.loaded?('<b>'+n+'</b> 个 · <b>'+fmtSize(total)+'</b>'):'加载中…';
+}
+function render(){
+  renderStat();
+  var q=($('searchInput').value||'').trim().toLowerCase();
+  var list=S.files;
+  if(q) list=list.filter(function(f){return f.name.toLowerCase().indexOf(q)>=0;});
+  var box=$('list');
+  if(!list.length){
+    box.innerHTML='';
+    $('empty').style.display='block';
+    $('empty').querySelector('b').textContent=q?'没有匹配的文件':(S.loaded?'还没有文件':'正在读取…');
+    $('empty').querySelector('span').textContent=q?'换个关键词试试':'上传第一个文件，直传对象存储';
+    return;
+  }
+  $('empty').style.display='none';
+  var html='';
+  list.forEach(function(f){
+    var ext=(f.name.split('.').pop()||'?');
+    if(ext.length>4) ext=ext.slice(0,4);
+    html+='<div class="row" data-file="'+esc(f.name)+'">'
+      +'<div class="ficon" style="background:'+iconColor(f.name)+'1f;color:'+iconColor(f.name)+'">'+esc(ext)+'</div>'
+      +'<div class="meta"><div class="nm">'+esc(f.name)+'</div>'
+      +  '<div class="dt"><span class="sz">'+fmtSize(f.size)+'</span><i>·</i><span>'+fmtTime(f.time)+'</span></div>'
+      +'</div>'
+      +'<div class="acts">'
+      +  '<button data-op="'+esc(f.name)+'" title="在浏览器中打开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>'
+      +  '<button data-dl="'+esc(f.name)+'" title="下载"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg></button>'
+      +  '<button class="del" data-rm="'+esc(f.name)+'" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
+      +'</div></div>';
+  });
+  box.innerHTML=html;
+}
+
+/* ---------- 上传 ---------- */
+function uploadOne(file,pctEl,barEl){
+  var key=PREFIX+file.name;
+  var path='/'+BUCKET+'/'+encPath(key);
+  return signHeaders('PUT',path,{},'UNSIGNED-PAYLOAD').then(function(r){
+    return new Promise(function(resolve,reject){
+      var xhr=new XMLHttpRequest();
+      xhr.open('PUT',r.url,true);
+      for(var k in r.headers) xhr.setRequestHeader(k,r.headers[k]);
+      xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+      xhr.timeout=0;
+      var t0=Date.now();
+      xhr.upload.onprogress=function(e){
+        if(!e.lengthComputable) return;
+        var p=Math.round(e.loaded/e.total*100);
+        barEl.style.width=Math.min(p,99)+'%';
+        var sp=e.loaded/((Date.now()-t0)/1000||1);
+        pctEl.textContent=p+'% · '+fmtSize(Math.round(sp))+'/s';
+      };
+      xhr.onload=function(){
+        if(xhr.status>=200&&xhr.status<300){
+          barEl.style.width='100%'; pctEl.textContent='完成'; resolve(); return;
+        }
+        var msg='上传失败';
+        var mt=/<Message>([^<]*)<\/Message>/.exec(xhr.responseText||'');
+        if(mt&&mt[1]) msg=mt[1];
+        else if(xhr.status===403) msg='凭证没有写入权限';
+        else if(xhr.status===0) msg='网络中断或被拦截';
+        else msg=xhr.status+' 上传失败';
+        reject(new Error(msg));
+      };
+      xhr.onerror=function(){reject(new Error('网络中断，检查连接'));};
+      xhr.ontimeout=function(){reject(new Error('上传超时'));};
+      xhr.send(file);
+    });
+  });
+}
+
+function handleFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]);
+  if(!files.length) return;
+  if(S.uploading){toast('还有文件在上传中','bad');return;}
+  S.uploading=true;
+  var idx=0,done=0;
+  function next(){
+    if(idx>=files.length){
+      S.uploading=false; loadFiles();
+      if(done) toast('已上传 '+done+' 个文件','ok');
+      return;
+    }
+    var f=files[idx++];
+    var row=document.createElement('div');
+    row.className='qitem';
+    row.innerHTML='<div class="qtop"><span class="qname">'+esc(f.name)+'</span><span class="qpct">准备中…</span></div><div class="bar"><i></i></div>';
+    $('queue').appendChild(row);
+    var pctEl=row.querySelector('.qpct'), barEl=row.querySelector('.bar i');
+    uploadOne(f,pctEl,barEl).then(function(){
+      row.classList.add('done'); done++;
+      setTimeout(function(){row.remove();},1400);
+      next();
+    }).catch(function(e){
+      row.classList.add('fail');
+      pctEl.textContent=e.message;
+      toast(f.name+'：'+e.message,'bad');
+      setTimeout(function(){row.remove();},5000);
+      next();
+    });
+  }
+  next();
+}
+
+/* ---------- 打开 / 下载 / 删除 ---------- */
+function findFile(name){
+  for(var i=0;i<S.files.length;i++) if(S.files[i].name===name) return S.files[i];
+  return null;
+}
+function openFile(name){
+  if(!findFile(name)) return;
+  var win=null;
+  try{win=window.open('about:blank','_blank');}catch(e){}
+  presign('GET',PREFIX+name,{'response-content-disposition':'inline'},900).then(function(url){
+    if(win&&!win.closed){ win.location.href=url; }
+    else { window.open(url,'_blank'); }
+  }).catch(function(e){
+    if(win&&!win.closed) win.close();
+    toast(e.message,'bad');
+  });
+}
+function download(name){
+  if(!findFile(name)) return;
+  toast('正在准备 '+name+'…');
+  presign('GET',PREFIX+name,{'response-content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name)},600).then(function(url){
+    var a=document.createElement('a');
+    a.href=url; a.style.display='none';
+    document.body.appendChild(a); a.click(); a.remove();
+  }).catch(function(e){toast(e.message,'bad');});
+}
+function confirmDelete(name){
+  var f=findFile(name);
+  if(!f) return;
+  var mask=document.createElement('div');
+  mask.className='mask';
+  mask.innerHTML='<div class="modal"><h3>删除文件？</h3><p>'+esc(name)+'</p>'
+    +'<div class="row2"><button class="btn ghost" data-no>取消</button><button class="btn danger" data-yes>删除</button></div></div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){if(e.target===mask) mask.remove();});
+  mask.querySelector('[data-no]').onclick=function(){mask.remove();};
+  mask.querySelector('[data-yes]').onclick=function(){
+    var btn=mask.querySelector('[data-yes]');
+    btn.disabled=true; btn.innerHTML='<span class="spin"></span>删除中';
+    s3('DELETE',f.key).then(function(){
+      mask.remove(); toast('已删除','ok'); loadFiles();
+    }).catch(function(err){
+      btn.disabled=false; btn.textContent='删除'; toast(err.message,'bad');
+    });
+  };
+}
+
+/* ---------- 跨设备链接 ---------- */
+function b64uEncode(str){return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64uDecode(str){return atob(str.replace(/-/g,'+').replace(/_/g,'/'));}
+
+function showPair(){
+  var payload=b64uEncode(JSON.stringify({a:S.ak,s:S.sk}));
+  var link=location.origin+location.pathname+'#k='+payload;
+  var mask=document.createElement('div');
+  mask.className='mask';
+  mask.innerHTML='<div class="modal"><h3>在其他设备打开</h3>'
+    +'<p>把这条链接发给自己（微信文件传输助手、邮件），在那台设备上点开就会自动登录，不用输 AK/SK。</p>'
+    +'<div class="linkbox"><input id="pairLink" readonly value="'+esc(link)+'"></div>'
+    +'<div class="row2" style="margin-top:12px"><button class="btn ghost" data-close>关闭</button><button class="btn" data-copy>复制链接</button></div>'
+    +'<div class="tip">链接里带着你的 AK/SK，等于密码。别发给别人，用完把消息删掉。</div>'
+    +'</div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){if(e.target===mask) mask.remove();});
+  mask.querySelector('[data-close]').onclick=function(){mask.remove();};
+  mask.querySelector('[data-copy]').onclick=function(){
+    var inp=mask.querySelector('#pairLink');
+    inp.focus(); inp.select();
+    var done=function(){toast('已复制','ok');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(done,function(){document.execCommand('copy');done();});
+    } else { document.execCommand('copy'); done(); }
+  };
+}
+
+/* ---------- 事件 ---------- */
+$('loginBtn').addEventListener('click',function(){connect($('akInput').value,$('skInput').value);});
+$('skInput').addEventListener('keydown',function(e){if(e.key==='Enter')connect($('akInput').value,$('skInput').value);});
+$('eyeBtn').addEventListener('click',function(){
+  var i=$('skInput'); i.type=i.type==='password'?'text':'password';
+});
+$('logoutBtn').addEventListener('click',function(){
+  localStorage.removeItem('r3.ak'); localStorage.removeItem('r3.sk');
+  S.ak='';S.sk='';S.files=[];
+  $('akInput').value='';$('skInput').value='';
+  showAuth();
+});
+$('pairBtn').addEventListener('click',showPair);
+$('refreshBtn').addEventListener('click',function(){loadFiles();toast('已刷新');});
+$('searchInput').addEventListener('input',function(){render();});
+
+$('drop').addEventListener('click',function(){$('fileInput').click();});
+$('fileInput').addEventListener('change',function(e){
+  handleFiles(e.target.files); e.target.value='';
+});
+['dragenter','dragover'].forEach(function(ev){
+  $('drop').addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();$('drop').classList.add('over');});
+});
+['dragleave','drop'].forEach(function(ev){
+  $('drop').addEventListener(ev,function(e){
+    e.preventDefault();e.stopPropagation();
+    if(ev==='dragleave'&&e.relatedTarget&&$('drop').contains(e.relatedTarget)) return;
+    $('drop').classList.remove('over');
+  });
+});
+$('drop').addEventListener('drop',function(e){
+  if(e.dataTransfer&&e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+});
+window.addEventListener('dragover',function(e){e.preventDefault();});
+window.addEventListener('drop',function(e){e.preventDefault();});
+window.addEventListener('paste',function(e){
+  if($('app').classList.contains('hide')) return;
+  var items=(e.clipboardData&&e.clipboardData.items)||[];
+  var picked=[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].kind==='file'){var f=items[i].getAsFile(); if(f) picked.push(f);}
+  }
+  if(picked.length) handleFiles(picked);
+});
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button');
+  if(b){
+    if(b.dataset.op) openFile(b.dataset.op);
+    if(b.dataset.dl) download(b.dataset.dl);
+    if(b.dataset.rm) confirmDelete(b.dataset.rm);
+    return;
+  }
+  var row=e.target.closest('.row');
+  if(row&&row.dataset.file) download(row.dataset.file);
+});
+
+/* ---------- 启动 ---------- */
+var booted=false;
+if(location.hash.indexOf('#k=')===0){
+  var raw='';
+  try{ raw=b64uDecode(location.hash.slice(3)); }catch(e){ raw=''; }
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  if(raw){
+    try{
+      var cfg=JSON.parse(raw);
+      if(cfg&&cfg.a&&cfg.s){ booted=true; connect(cfg.a,cfg.s); }
+    }catch(e){}
+  }
+}
+if(!booted){
+  if(S.ak&&S.sk){ connect(S.ak,S.sk); }
+  else { showAuth(); }
+}
+})();
+</script>
+</body>
+</html>
