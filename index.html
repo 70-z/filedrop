@@ -182,11 +182,24 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .tabs{display:flex;gap:5px;background:var(--bg2);padding:3px;border-radius:9px;border:1px solid var(--line)}
 .tab{flex:1;padding:7px 10px;border-radius:7px;font-size:12.5px;color:var(--dim);transition:.15s;white-space:nowrap}
 .tab.active{background:var(--card2);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.pinbox input{width:100%;padding:13px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2);font-size:17px;letter-spacing:4px;text-align:center;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none;transition:border-color .15s,box-shadow .15s}
+.pinbox{position:relative}
+.pinbox .eye2{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--dim)}
+.pinbox .eye2:hover{background:var(--card2);color:var(--txt)}
+.pinbox input{width:100%;padding:13px 42px 13px 13px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2);font-size:17px;letter-spacing:4px;text-align:center;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none;transition:border-color .15s,box-shadow .15s}
 .pinbox input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
 .pinbox input::placeholder{letter-spacing:2px;color:var(--dim2)}
 .hint{font-size:11.5px;color:var(--dim2);margin-top:9px;line-height:1.65}
 .modal{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.devrow{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.devrow:last-child{border-bottom:0}
+.devic{width:32px;height:32px;border-radius:9px;background:var(--card2);display:grid;place-items:center;flex:none;color:var(--dim)}
+.devic svg{width:16px;height:16px}
+.devmeta{flex:1;min-width:0}
+.devmeta b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.devmeta span{display:block;font-size:11.5px;color:var(--dim2);margin-top:1px}
+.devrow .now{font-size:11px;color:#3fb950;border:1px solid rgba(63,185,80,.3);background:rgba(63,185,80,.1);padding:2px 8px;border-radius:20px;flex:none}
+.devrow .kick{font-size:11.5px;color:#ff8a84;border:1px solid rgba(248,81,73,.3);border-radius:8px;padding:4px 10px;flex:none}
+.devrow .kick:hover{background:rgba(248,81,73,.12)}
 .rn{width:100%;padding:11px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:13.5px;outline:none;margin-bottom:14px}
 .rn:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
 .pvmask{padding:0!important;display:block!important;background:rgba(5,7,11,.92)}
@@ -197,7 +210,20 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .pvbtn{padding:6px 14px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);font-size:12.5px;color:var(--txt);flex:none}
 .pvbtn:hover{background:#232c3c}
 .pvf{flex:1;width:100%;border:0;background:#fff}
-@media (max-width:520px){ .pvtip{display:none} }
+@media (max-width:520px){
+  main{padding:12px 12px calc(34px + var(--sab))}
+  .drop{padding:22px 14px}
+  .meta .dt .sz{display:none}
+  .acts button{width:27px;height:27px}
+  .acts svg{width:14px;height:14px}
+  .tools{flex-direction:column;align-items:stretch;gap:8px}
+  .search{min-width:0}
+  .stat{text-align:right;font-size:11.5px}
+  header{gap:9px}
+  .iconbtn{width:30px;height:30px}
+  .iconbtn svg{width:16px;height:16px}
+  .pvtip{display:none}
+}
 
 /* toast */
 #toasts{position:fixed;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
@@ -214,13 +240,6 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:7px;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 
-@media (max-width:520px){
-  main{padding:12px 12px calc(34px + var(--sab))}
-  .drop{padding:22px 14px}
-  .meta .dt .sz{display:none}
-  .acts button{width:27px;height:27px}
-  .acts svg{width:14px;height:14px}
-}
 </style>
 </head>
 <body>
@@ -256,7 +275,10 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 
       <div id="panePin" class="hide">
         <div class="pinbox">
-          <input id="pinInput" type="text" placeholder="K7M2QX9P" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          <input id="pinInput" type="password" placeholder="K7M2QX9P" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          <button class="eye2" id="pinEye" title="显示/隐藏">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          </button>
         </div>
         <div class="hint">在你自己的设备上设好 8 位便携码之后，任何一台电脑输这 8 位就能进来。</div>
         <button class="btn" id="pinLoginBtn" style="margin-top:12px">登录</button>
@@ -290,6 +312,9 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <b>FileDrop</b>
       <span id="whoami">…</span>
     </div>
+    <button class="iconbtn" id="devBtn" title="已登录的设备">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M6 18h5"/><rect x="16.5" y="11" width="6" height="10" rx="1.4"/></svg>
+    </button>
     <button class="iconbtn" id="pairBtn" title="在手机上打开">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18.2h2"/></svg>
     </button>
@@ -445,6 +470,136 @@ function api(path, opts){
   });
 }
 
+/* ============ 设备管理 ============ */
+var DEVICE_PATH = '.devices.json';
+
+function myDeviceId(){
+  var id=localStorage.getItem('fd.did');
+  if(!id){
+    var a=crypto.getRandomValues(new Uint8Array(8)), s='';
+    for(var i=0;i<a.length;i++) s+=(a[i]<16?'0':'')+a[i].toString(16);
+    id=s;
+    localStorage.setItem('fd.did',id);
+  }
+  return id;
+}
+
+function deviceLabel(){
+  var ua=navigator.userAgent;
+  var os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Macintosh/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':/Linux/.test(ua)?'Linux':'其它设备';
+  var br=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'浏览器';
+  return os+' · '+br;
+}
+
+function b64enc(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64dec(b64){ return decodeURIComponent(escape(atob(String(b64).replace(/\s/g,'')))); }
+
+function readDevices(){
+  return api('/repos/'+S.owner+'/'+VAULT+'/contents/'+DEVICE_PATH).then(function(res){
+    if(!res||!res.content) return {devices:[]};
+    var d=JSON.parse(b64dec(res.content));
+    if(!d.devices) d.devices=[];
+    d.__sha=res.sha;
+    return d;
+  }).catch(function(){ return {devices:[]}; });
+}
+
+function writeDevices(d){
+  var body={ message:'chore: update device list', content:b64enc(JSON.stringify({devices:d.devices||[]})) };
+  if(d.__sha) body.sha=d.__sha;
+  return api('/repos/'+S.owner+'/'+VAULT+'/contents/'+DEVICE_PATH,{method:'PUT',body:JSON.stringify(body)});
+}
+
+function touchDevice(){
+  var id=myDeviceId();
+  return readDevices().then(function(d){
+    var found=false, skip=false;
+    for(var i=0;i<d.devices.length;i++){
+      if(d.devices[i].id===id){
+        found=true;
+        if(Date.now()-(d.devices[i].seen||0)<600000) skip=true;
+        d.devices[i].seen=Date.now();
+        d.devices[i].ua=navigator.userAgent;
+        d.devices[i].label=deviceLabel();
+      }
+    }
+    if(!found){
+      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),ts:Date.now(),seen:Date.now()});
+    }
+    if(d.devices.length>20) d.devices=d.devices.slice(-20);
+    if(skip&&found) return null;
+    return writeDevices(d);
+  });
+}
+
+function isRevoked(){
+  var id=myDeviceId();
+  return readDevices().then(function(d){
+    var list=d.devices||[];
+    if(!list.length) return false;
+    for(var i=0;i<list.length;i++) if(list[i].id===id) return false;
+    return true;
+  }).catch(function(){ return false; });
+}
+
+var DEV_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M6 18h5"/><rect x="16.5" y="11" width="6" height="10" rx="1.4"/></svg>';
+
+function showDevices(){
+  var mask=document.createElement('div');
+  mask.className='mask';
+  mask.innerHTML='<div class="modal"><h3>已登录的设备</h3>'
+    +'<div id="devList" style="margin:8px 0 4px"><p>读取中…</p></div>'
+    +'<div class="row2" style="margin-top:14px"><button class="btn ghost" data-close>关闭</button></div>'
+    +'<div class="tip">移除后，那台设备下次打开页面会自动退出。但若它已拿到本地凭证，技术上仍能直接访问仓库 —— 要彻底失效请更换底层的 Token。</div>'
+    +'</div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){ if(e.target===mask) mask.remove(); });
+  mask.querySelector('[data-close]').onclick=function(){ mask.remove(); };
+
+  var box=mask.querySelector('#devList');
+
+  function paint(){
+    readDevices().then(function(d){
+      var list=(d.devices||[]).slice().sort(function(a,b){ return (b.seen||0)-(a.seen||0); });
+      var my=myDeviceId();
+      if(!list.length){
+        box.innerHTML='<p style="text-align:center;color:#5f6b7d;font-size:12.5px;margin:16px 0">还没有登记过设备</p>';
+        return;
+      }
+      var html='';
+      list.forEach(function(dv){
+        var isMe=dv.id===my;
+        var t=dv.seen?fmtTime(new Date(dv.seen).toISOString()):'';
+        html+='<div class="devrow">'
+          +'<div class="devic">'+DEV_ICON+'</div>'
+          +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+'</b><span>'+(t||'—')+(isMe?' · 当前设备':'')+'</span></div>'
+          +(isMe?'<span class="now">本机</span>':'<button class="kick" data-kick="'+esc(dv.id)+'">退出</button>')
+          +'</div>';
+      });
+      box.innerHTML=html;
+    });
+  }
+
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('[data-kick]');
+    if(!b) return;
+    var id=b.dataset.kick;
+    b.disabled=true; b.textContent='移除中';
+    readDevices().then(function(d){
+      d.devices=(d.devices||[]).filter(function(x){ return x.id!==id; });
+      return writeDevices(d);
+    }).then(function(){
+      toast('已移除该设备','ok');
+      paint();
+    }).catch(function(err){
+      toast(err.message||'操作失败','bad');
+      b.disabled=false; b.textContent='退出';
+    });
+  });
+
+  paint();
+}
+
 /* ============ 认证 ============ */
 function showApp(){ $('authWrap').classList.add('hide'); $('app').classList.remove('hide'); }
 function showAuth(){ $('app').classList.add('hide'); $('authWrap').classList.remove('hide'); }
@@ -463,13 +618,24 @@ function connect(token){
     if(!repo) throw new Error('仓库不可访问');
     if(!repo.private) throw new Error('注意：' + VAULT + ' 不是私有仓库，为了安全请先改成 Private');
     S.branch = repo.default_branch || 'main';
-    localStorage.setItem('fd.token', S.token);
-    localStorage.setItem('fd.owner', S.owner);
-    $('whoami').textContent = S.owner + ' / ' + VAULT;
-    showApp();
-    loadFiles();
-    applyLimit();
+    return isRevoked().then(function(revoked){
+      if(revoked) throw new Error('__REVOKED__');
+      localStorage.setItem('fd.token', S.token);
+      localStorage.setItem('fd.owner', S.owner);
+      $('whoami').textContent = S.owner + ' / ' + VAULT;
+      showApp();
+      applyLimit();
+      return touchDevice();
+    }).then(function(){ loadFiles(); });
   }).catch(function(e){
+    if(e.message === '__REVOKED__'){
+      localStorage.removeItem('fd.token');
+      localStorage.removeItem('fd.owner');
+      S.token = ''; S.owner = '';
+      showAuth();
+      authErr('这台设备已被移除，请重新登录');
+      return;
+    }
     S.token = '';
     authErr(e.message || '连接失败');
   }).then(function(){
@@ -1100,6 +1266,10 @@ $('logoutBtn').addEventListener('click', function(){
   S.token = ''; S.owner = ''; S.files = [];
   $('tkInput').value = '';
   showAuth();
+});
+$('devBtn').addEventListener('click', showDevices);
+$('pinEye').addEventListener('click', function(){
+  var i = $('pinInput'); i.type = i.type === 'password' ? 'text' : 'password';
 });
 $('pairBtn').addEventListener('click', showLogin);
 $('refreshBtn').addEventListener('click', function(){ loadFiles(); toast('已刷新'); });
