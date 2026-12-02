@@ -49,7 +49,10 @@ input{font:inherit;color:inherit}
   width:38px;height:38px;border-radius:11px;flex:none;
   background:linear-gradient(140deg,var(--acc),var(--acc2));
   display:grid;place-items:center;box-shadow:0 8px 22px -8px rgba(255,95,142,.6);
+  border:0;padding:0;cursor:pointer;transition:filter .15s,transform .08s;
 }
+.mark:hover{filter:brightness(1.1)}
+.mark:active{transform:scale(.96)}
 .mark svg{width:20px;height:20px}
 .brand b{font-size:17px;letter-spacing:.2px;font-weight:650}
 .brand.solo b{font-size:23px;font-weight:700;letter-spacing:2px}
@@ -366,9 +369,9 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 <div id="app" class="hide">
   <header>
    <div class="hwrap">
-    <div class="mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-    </div>
+    <button class="mark" id="homeBtn" type="button" title="返回 70 主页" aria-label="返回 70 主页">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
     <div class="htxt">
       <b>FileDrop</b>
       <span id="whoami">…</span>
@@ -1727,6 +1730,11 @@ $('enterDrop').addEventListener('click', function(){
   }
 });
 $('backPortal').addEventListener('click', function(){
+  $('authErr').classList.add('hide');
+  showAuth();
+});
+// 主界面左上角箭头：回入口页（不清凭证，回来点 FileDrop 还能自动登录）
+$('homeBtn').addEventListener('click', function(){
   $('authErr').classList.add('hide');
   showAuth();
 });
