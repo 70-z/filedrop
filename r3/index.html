@@ -667,8 +667,7 @@ function touchDevice(){
       }
     }
     if(!found){
-      var isFirst=(d.devices.length===0);
-      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),ts:Date.now(),seen:Date.now(),status:isFirst?'approved':'pending'});
+      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),ts:Date.now(),seen:Date.now(),status:'approved'});
     }
     if(d.devices.length>20) d.devices=d.devices.slice(-20);
     if(skip && found) return null;
@@ -687,12 +686,11 @@ function checkAccess(){
       if(list[i].id===known){
         var st=list[i].status||'approved';
         if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
-        if(st==='pending') return {ok:false, why:'PENDING'};
         return {ok:true};
       }
     }
-    // 本机有 ID 但表里没有 = 被删除过，按新设备处理
-    return list.length?{ok:false, why:'PENDING'}:{ok:true};
+    // 表里没有 = 从没登录过或被删除，一律放行
+    return {ok:true};
   }).catch(function(){ return {ok:true}; });
 }
 
@@ -704,7 +702,7 @@ function showDevices(){
   mask.innerHTML='<div class="modal"><h3>已登录的设备</h3>'
     +'<div id="devList" style="margin:8px 0 4px"><p>读取中…</p></div>'
     +'<div class="row2" style="margin-top:14px"><button class="btn ghost" data-close>关闭</button></div>'
-    +'<div class="tip">移除后，那台设备下次打开页面会自动退出。但若它已拿到本地凭证，技术上仍能直接访问存储 —— 要彻底失效请更换底层的 AK/SK。</div>'
+    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。注意：若那台设备已拿到本地凭证，技术上仍能直接访问存储 —— 要彻底失效只能更换底层 AK/SK。</div>'
     +'</div>';
   document.body.appendChild(mask);
   mask.addEventListener('click',function(e){ if(e.target===mask) mask.remove(); });
@@ -725,16 +723,16 @@ function showDevices(){
         var isMe=dv.id===my;
         var st=dv.status||'approved';
         var t=dv.seen?fmtTime(new Date(dv.seen).toISOString()):'—';
-        var stTxt=st==='approved'?'已允许':st==='rejected'?'已拒绝':'待确认';
-        var stCls=st==='approved'?'a':st==='rejected'?'r':'p';
+        var stTxt=st==='rejected'?'已拒绝':'已允许';
+        var stCls=st==='rejected'?'r':'a';
         html+='<div class="devrow">'
           +'<div class="devic">'+DEV_ICON+'</div>'
           +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+(isMe?' <span style="color:#3fb950;font-size:11px">本机</span>':'')+'</b>'
           +  '<span class="st '+stCls+'"><i></i>'+stTxt+' · '+t+'</span></div>'
           +'<div class="devacts">'
-          +  '<button class="ok"'+(isMe?' disabled':'')+' data-ok="'+esc(dv.id)+'" title="同意，允许这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 7"/></svg></button>'
-          +  '<button class="no"'+(isMe?' disabled':'')+' data-no="'+esc(dv.id)+'" title="拒绝，不让这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/></svg></button>'
-          +  '<button class="del"'+(isMe?' disabled':'')+' data-del="'+esc(dv.id)+'" title="从列表移除，下次当新设备放行"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
+          +  '<button class="ok"'+(isMe?' disabled':'')+' data-ok="'+esc(dv.id)+'" title="同意，恢复这台设备的登录权限"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 7"/></svg></button>'
+          +  '<button class="no"'+(isMe?' disabled':'')+' data-no="'+esc(dv.id)+'" title="拒绝，禁止这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/></svg></button>'
+          +  '<button class="del"'+(isMe?' disabled':'')+' data-del="'+esc(dv.id)+'" title="从列表删除，下次访问按新设备处理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
           +'</div></div>';
       });
       box.innerHTML=html;
@@ -786,7 +784,6 @@ function connect(ak,sk){
   s3('GET','',{'list-type':'2','prefix':PREFIX,'max-keys':'1'}).then(function(){
     return checkAccess();
   }).then(function(acc){
-    if(!acc.ok && acc.why==='PENDING') throw new Error('__PENDING__');
     if(!acc.ok) throw new Error('__REVOKED__:'+acc.why);
     localStorage.setItem('r3.ak',S.ak);
     localStorage.setItem('r3.sk',S.sk);
@@ -796,10 +793,6 @@ function connect(ak,sk){
   }).then(function(){
     loadFiles();
   }).catch(function(e){
-    if(e.message==='__PENDING__'){
-      waitApproval(S.ak,S.sk);
-      return;
-    }
     if(e.message&&e.message.indexOf('__REVOKED__')===0){
       localStorage.removeItem('r3.ak');
       localStorage.removeItem('r3.sk');
@@ -813,25 +806,6 @@ function connect(ak,sk){
     $('loginBtn').disabled=false;
     $('loginBtn').textContent='连接';
   });
-}
-
-function waitApproval(ak,sk){
-  showAuth();
-  authErr('这台设备正在等待批准。请在你已登录的设备上打开「已登录的设备」，点这台设备的「同意」。');
-  $('pinLoginBtn').textContent='登录';
-  $('pinLoginBtn').disabled=false;
-  var tries=0;
-  var t=setInterval(function(){
-    tries++;
-    checkAccess().then(function(acc){
-      if(acc.ok){
-        clearInterval(t);
-        $('authErr').classList.add('hide');
-        connect(ak,sk);
-      }
-    });
-    if(tries>=40) clearInterval(t);
-  },5000);
 }
 
 /* ---------- 列表 ---------- */
