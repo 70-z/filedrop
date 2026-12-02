@@ -87,11 +87,30 @@ details.help code{background:var(--bg2);border:1px solid var(--line);padding:1px
 details.help a{color:#ffa9c7;text-decoration:none}
 .foot{margin-top:18px;text-align:center;font-size:11.5px;color:var(--dim2)}
 
+/* 入口门户：进来先选「70 转换器」或「FileDrop」 */
+.portal{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{
+  display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px 12px 17px;
+  text-decoration:none;color:inherit;text-align:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  transition:border-color .16s,background .16s,transform .16s,box-shadow .16s;
+}
+.tile:hover{border-color:rgba(255,95,142,.42);background:var(--card2);transform:translateY(-2px);box-shadow:0 18px 36px -26px rgba(255,95,142,.95)}
+.tile:active{transform:translateY(0)}
+.tile-ic{width:64px;height:64px;border-radius:18px;overflow:hidden;display:grid;place-items:center;flex:none;box-shadow:0 10px 24px -15px rgba(255,95,142,.9)}
+.tile-ic img{width:100%;height:100%;object-fit:cover;display:block}
+.tile-ic.fd{background:linear-gradient(140deg,rgba(255,95,142,.22),rgba(255,163,198,.08));border:1px solid rgba(255,95,142,.42);color:#ff9dbe;box-shadow:0 10px 24px -18px rgba(255,95,142,.9)}
+.tile-ic.fd svg{width:29px;height:29px}
+.tile b{font-size:13.5px;font-weight:620;letter-spacing:.2px;line-height:1.3}
+.tile small{font-size:11.5px;color:var(--dim2);line-height:1.45}
+.back{display:inline-flex;align-items:center;gap:2px;margin:-3px 0 12px -4px;font-size:12.5px;color:var(--dim);padding:4px 8px;border-radius:7px}
+.back:hover{background:var(--card2);color:var(--txt)}
+
 /* ---------- 主界面 ---------- */
 header{
   position:sticky;top:0;z-index:30;
   padding:calc(12px + var(--sat)) 16px 12px;
-  background:rgba(10,13,18,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(15,10,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-bottom:1px solid var(--line);
 }
 .hwrap{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:12px}
@@ -103,17 +122,13 @@ header .mark svg{width:17px;height:17px}
 .iconbtn{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--dim);flex:none;transition:.15s}
 .iconbtn:hover{background:var(--card2);color:var(--txt)}
 .iconbtn svg{width:17px;height:17px}
-/* 70转换器入口：照片图标，粉边 */
-.iconbtn.promo{padding:0;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,95,142,.55),0 6px 16px -9px rgba(255,95,142,.9)}
-.iconbtn.promo img{width:100%;height:100%;object-fit:cover;display:block;border-radius:9px}
-.iconbtn.promo:hover{background:none;transform:translateY(-1px)}
 
 main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 
 /* 上传区 */
 .drop{
   border:1.5px dashed var(--line2);border-radius:var(--r);
-  background:linear-gradient(180deg,rgba(22,28,40,.85),rgba(18,23,33,.6));
+  background:linear-gradient(180deg,rgba(30,20,27,.85),rgba(22,15,21,.6));
   padding:26px 18px;text-align:center;cursor:pointer;
   transition:border-color .18s,background .18s,transform .1s;
 }
@@ -286,16 +301,33 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <b>FileDrop</b>
     </div>
 
-    <div class="panel">
-      <h1>连接你的私有仓库</h1>
-      <p class="sub">粘贴一个有 <code style="font-size:11.5px;background:#140d12;border:1px solid #2e2129;padding:1px 5px;border-radius:5px">Contents: Read and write</code> 权限的 GitHub Token。凭证只存在这台设备的浏览器里。</p>
+    <!-- 入口：两个图标 -->
+    <div class="portal" id="portal">
+      <a class="tile" href="./converter/" target="_blank" rel="noopener">
+        <span class="tile-ic"><img src="converter-icon.jpg" alt="70 转换器"></span>
+        <b>70 转换器</b>
+        <small>图片 / 音频本地转换</small>
+      </a>
+      <button class="tile" id="enterDrop" type="button">
+        <span class="tile-ic fd">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </span>
+        <b>FileDrop</b>
+        <small>输入便携码进入</small>
+      </button>
+    </div>
+
+    <div class="panel hide" id="authPanel">
+      <button class="back" id="backPortal" type="button">‹ 返回</button>
+      <h1 id="authTitle">输入 8 位便携码</h1>
+      <p class="sub" id="authSub">输入 8 位便携码即可进入。凭证只存在这台设备的浏览器里。</p>
 
       <div class="tabs" style="margin:14px 0">
-        <button class="tab active" id="tabToken">用 Token</button>
-        <button class="tab" id="tabPin">用便携码</button>
+        <button class="tab" id="tabToken">用 Token</button>
+        <button class="tab active" id="tabPin">用便携码</button>
       </div>
 
-      <div id="paneToken">
+      <div id="paneToken" class="hide">
         <div class="field">
           <input id="tkInput" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
           <button class="eye" id="eyeBtn" title="显示/隐藏" aria-label="显示或隐藏 Token">
@@ -303,9 +335,10 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
           </button>
         </div>
         <button class="btn" id="loginBtn">连接</button>
+        <div class="hint">需要一个有 <code style="font-size:11.5px;background:var(--bg2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;color:#ffc6da">Contents: Read and write</code> 权限的 Token，仓库只勾选 filedrop-vault。</div>
       </div>
 
-      <div id="panePin" class="hide">
+      <div id="panePin">
         <div class="pinbox">
           <input id="pinInput" type="password" placeholder="K7M2QX9P" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
           <button class="eye2" id="pinEye" title="显示/隐藏">
@@ -318,7 +351,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 
       <div class="err hide" id="authErr"></div>
 
-      <details class="help">
+      <details class="help" id="tokenHelp">
         <summary>怎么获取 Token？</summary>
         <ol>
           <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token 创建页</a></li>
@@ -344,9 +377,6 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <b>FileDrop</b>
       <span id="whoami">…</span>
     </div>
-    <a class="iconbtn promo" href="./converter/" target="_blank" rel="noopener" title="70转换器 · 图片与音频本地转换" aria-label="打开 70转换器宣传页">
-      <img src="converter-icon.jpg" alt="70转换器">
-    </a>
     <button class="iconbtn" id="devBtn" title="已登录的设备">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M6 18h5"/><rect x="16.5" y="11" width="6" height="10" rx="1.4"/></svg>
     </button>
@@ -468,7 +498,7 @@ function iconColor(name){
     js:'#d29922', ts:'#4f8cff', py:'#4f8cff', json:'#d29922', html:'#f85149', css:'#4f8cff',
     apk:'#3fb950', exe:'#8b98ab', dmg:'#8b98ab', iso:'#8b98ab'
   };
-  return map[ext] || '#5f6b7d';
+  return map[ext] || '#77626e';
 }
 
 /* ============ API ============ */
@@ -997,7 +1027,33 @@ function showDevices(){
 
 /* ============ 认证 ============ */
 function showApp(){ $('authWrap').classList.add('hide'); $('app').classList.remove('hide'); }
-function showAuth(){ $('app').classList.add('hide'); $('authWrap').classList.remove('hide'); }
+
+// mode='pin' 直接进便携码面板；不传则回入口页（转换器 / FileDrop 二选一）
+function setAuthTab(which){
+  var pin = which === 'pin';
+  $('tabPin').classList.toggle('active', pin);
+  $('tabToken').classList.toggle('active', !pin);
+  $('panePin').classList.toggle('hide', !pin);
+  $('paneToken').classList.toggle('hide', pin);
+  $('authTitle').textContent = pin ? '输入 8 位便携码' : '连接你的私有仓库';
+  $('authSub').textContent = pin
+    ? '在本机设好的 8 位码，任何设备输一遍就能进来。'
+    : '粘贴一个有 Contents: Read and write 权限的 GitHub Token。';
+  $('tokenHelp').classList.toggle('hide', pin);
+}
+function showAuth(mode){
+  $('app').classList.add('hide');
+  $('authWrap').classList.remove('hide');
+  if(mode === 'pin'){
+    $('portal').classList.add('hide');
+    $('authPanel').classList.remove('hide');
+    setAuthTab('pin');
+    try{ $('pinInput').focus(); }catch(e){}
+  } else {
+    $('portal').classList.remove('hide');
+    $('authPanel').classList.add('hide');
+  }
+}
 
 function connect(token, manual){
   token = token.trim();
@@ -1027,28 +1083,30 @@ function connect(token, manual){
       localStorage.removeItem('fd.token');
       localStorage.removeItem('fd.owner');
       S.token = ''; S.owner = '';
-      showAuth();
       var why = e.message.split(':')[1] || '这台设备已被拒绝访问';
-      authErr(why);
       // 被清除的设备统一走便携码重新登录，直接把面板切过去省一步
-      if(why.indexOf('便携码') >= 0){
-        $('tabPin').classList.add('active'); $('tabToken').classList.remove('active');
-        $('panePin').classList.remove('hide'); $('paneToken').classList.add('hide');
-        setTimeout(function(){ $('pinInput').focus(); }, 80);
-      }
+      showAuth(why.indexOf('便携码') >= 0 ? 'pin' : null);
+      authErr(why);
       return;
     }
     S.token = '';
+    setAuthTab('token');
     authErr(e.message || '连接失败');
   }).then(function(){
     $('loginBtn').disabled = false;
     $('loginBtn').textContent = '连接';
+    // 便携码那条路径也要复位，否则失败时按钮卡在「解密中…」
+    var pb = $('pinLoginBtn');
+    pb.disabled = false; pb.textContent = '登录';
   });
 }
 function authErr(msg){
   var el = $('authErr');
   el.textContent = msg;
   el.classList.remove('hide');
+  // 报错必须看得见：入口页收起，登录面板亮出来
+  $('portal').classList.add('hide');
+  $('authPanel').classList.remove('hide');
 }
 
 /* ============ 列表 ============ */
@@ -1642,20 +1700,24 @@ function confirmDelete(name){
 }
 
 /* ============ 事件绑定 ============ */
+setAuthTab('pin');   // 初始就是便携码面板，帮助折叠、标题对齐
 $('loginBtn').addEventListener('click', function(){ connect($('tkInput').value, true); });
 $('tkInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') connect($('tkInput').value, true); });
 $('pinLoginBtn').addEventListener('click', pinLogin);
 $('pinInput').addEventListener('input', function(){ this.value = normPin(this.value); });
 $('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') pinLogin(); });
 $('tabToken').addEventListener('click', function(){
-  $('tabToken').classList.add('active'); $('tabPin').classList.remove('active');
-  $('paneToken').classList.remove('hide'); $('panePin').classList.add('hide');
+  setAuthTab('token');
   $('authErr').classList.add('hide');
 });
 $('tabPin').addEventListener('click', function(){
-  $('tabPin').classList.add('active'); $('tabToken').classList.remove('active');
-  $('panePin').classList.remove('hide'); $('paneToken').classList.add('hide');
+  setAuthTab('pin');
   $('authErr').classList.add('hide');
+});
+$('enterDrop').addEventListener('click', function(){ showAuth('pin'); });
+$('backPortal').addEventListener('click', function(){
+  $('authErr').classList.add('hide');
+  showAuth();
 });
 $('eyeBtn').addEventListener('click', function(){
   var i = $('tkInput');
