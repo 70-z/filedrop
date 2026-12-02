@@ -213,6 +213,13 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .st.a i{background:#3fb950}
 .st.p i{background:#d29922}
 .st.r i{background:#f85149}
+.st.m i{background:#d29922}
+.st.m{color:#d29922}
+.devrow.master-row .devic{color:#d29922;background:rgba(210,153,34,.1)}
+.devrow .lockic{width:28px;height:28px;display:grid;place-items:center;color:rgba(210,153,34,.6);flex:none}
+.devrow .lockic svg{width:14px;height:14px}
+.devrow .setprim{font-size:11.5px;color:#d29922;border:1px solid rgba(210,153,34,.35);border-radius:8px;padding:4px 10px;flex:none;background:rgba(210,153,34,.08)}
+.devrow .setprim:hover{background:rgba(210,153,34,.18)}
 .rn{width:100%;padding:11px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:13.5px;outline:none;margin-bottom:14px}
 .rn:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
 .pvmask{padding:0!important;display:block!important;background:rgba(5,7,11,.92)}
@@ -518,9 +525,27 @@ function readDevices(){
 }
 
 function writeDevices(d){
-  var body={ message:'chore: update device list', content:b64enc(JSON.stringify({devices:d.devices||[]})) };
-  if(d.__sha) body.sha=d.__sha;
-  return api('/repos/'+S.owner+'/'+VAULT+'/contents/'+DEVICE_PATH,{method:'PUT',body:JSON.stringify(body)});
+  // 主账号保护层：主账号的记录不能被删除，状态也不能被改写
+  return readDevices().then(function(old){
+    var prim=null;
+    (old.devices||[]).forEach(function(x){ if(x.primary) prim=x; });
+    if(prim){
+      d.devices=d.devices||[];
+      var hit=null;
+      for(var i=0;i<d.devices.length;i++) if(d.devices[i].id===prim.id) hit=d.devices[i];
+      if(hit){
+        hit.primary=true;
+        hit.status='approved';
+      } else {
+        prim.primary=true;
+        prim.status='approved';
+        d.devices.push(prim);
+      }
+    }
+    var body={ message:'chore: update device list', content:b64enc(JSON.stringify({devices:d.devices||[]})) };
+    if(d.__sha) body.sha=d.__sha;
+    return api('/repos/'+S.owner+'/'+VAULT+'/contents/'+DEVICE_PATH,{method:'PUT',body:JSON.stringify(body)});
+  });
 }
 
 function touchDevice(){
@@ -552,6 +577,7 @@ function checkAccess(){
     if(!known) return {ok:true};
     for(var i=0;i<list.length;i++){
       if(list[i].id===known){
+        if(list[i].primary) return {ok:true};   // 主账号不受任何限制
         var st=list[i].status||'approved';
         if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
         return {ok:true};
@@ -570,7 +596,7 @@ function showDevices(){
   mask.innerHTML='<div class="modal"><h3>已登录的设备</h3>'
     +'<div id="devList" style="margin:8px 0 4px"><p>读取中…</p></div>'
     +'<div class="row2" style="margin-top:14px"><button class="btn ghost" data-close>关闭</button></div>'
-    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。注意：若那台设备已拿到本地凭证，技术上仍能直接访问仓库 —— 要彻底失效只能更换底层 Token。</div>'
+    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。<br><b style="color:#d29922">主账号</b>是你锁定的那台设备，永远放行，任何人都不能拒绝或删除它。注意：若某台设备已拿到本地凭证，技术上仍能直接访问仓库 —— 要彻底失效只能更换底层 Token。</div>'
     +'</div>';
   document.body.appendChild(mask);
   mask.addEventListener('click',function(e){ if(e.target===mask) mask.remove(); });
@@ -586,22 +612,40 @@ function showDevices(){
         box.innerHTML='<p style="text-align:center;color:#5f6b7d;font-size:12.5px;margin:16px 0">还没有登记过设备</p>';
         return;
       }
+      var hasPrim=false;
+      list.forEach(function(x){ if(x.primary) hasPrim=true; });
       var html='';
       list.forEach(function(dv){
         var isMe=dv.id===my;
+        var isPrim=!!dv.primary;
         var st=dv.status||'approved';
         var t=dv.seen?fmtTime(new Date(dv.seen).toISOString()):'—';
-        var stTxt=st==='rejected'?'已拒绝':'已允许';
-        var stCls=st==='rejected'?'r':'a';
-        html+='<div class="devrow">'
+        var stTxt, stCls;
+        if(isPrim){ stTxt='主账号'; stCls='m'; }
+        else if(st==='rejected'){ stTxt='已拒绝'; stCls='r'; }
+        else { stTxt='已允许'; stCls='a'; }
+
+        var right='';
+        if(isPrim){
+          right='<div class="lockic" title="主账号已锁定，不可拒绝或删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>';
+        } else if(isMe){
+          right = hasPrim
+            ? '<div class="lockic" title="本机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>'
+            : '<button class="setprim" data-prim="'+esc(dv.id)+'" title="把这台设备锁定为主账号">设为主账号</button>';
+        } else {
+          right='<div class="devacts">'
+            +'<button class="ok" data-ok="'+esc(dv.id)+'" title="同意，恢复这台设备的登录权限"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 7"/></svg></button>'
+            +'<button class="no" data-no="'+esc(dv.id)+'" title="拒绝，禁止这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/></svg></button>'
+            +'<button class="del" data-del="'+esc(dv.id)+'" title="从列表删除，下次访问按新设备处理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
+            +'</div>';
+        }
+
+        html+='<div class="devrow'+(isPrim?' master-row':'')+'">'
           +'<div class="devic">'+DEV_ICON+'</div>'
           +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+(isMe?' <span style="color:#3fb950;font-size:11px">本机</span>':'')+'</b>'
           +  '<span class="st '+stCls+'"><i></i>'+stTxt+' · '+t+'</span></div>'
-          +'<div class="devacts">'
-          +  '<button class="ok"'+(isMe?' disabled':'')+' data-ok="'+esc(dv.id)+'" title="同意，恢复这台设备的登录权限"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 7"/></svg></button>'
-          +  '<button class="no"'+(isMe?' disabled':'')+' data-no="'+esc(dv.id)+'" title="拒绝，禁止这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/></svg></button>'
-          +  '<button class="del"'+(isMe?' disabled':'')+' data-del="'+esc(dv.id)+'" title="从列表删除，下次访问按新设备处理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
-          +'</div></div>';
+          +right
+          +'</div>';
       });
       box.innerHTML=html;
     });
@@ -610,12 +654,50 @@ function showDevices(){
   box.addEventListener('click',function(e){
     var b=e.target.closest('button');
     if(!b) return;
+
+    // 设为主账号
+    if(b.dataset.prim){
+      b.disabled=true;
+      readDevices().then(function(d){
+        d.devices=d.devices||[];
+        var exists=false;
+        for(var i=0;i<d.devices.length;i++) if(d.devices[i].primary) exists=true;
+        if(exists){
+          toast('已经有主账号了，不能再设','bad');
+          return null;
+        }
+        for(var i=0;i<d.devices.length;i++){
+          if(d.devices[i].id===b.dataset.prim){
+            d.devices[i].primary=true;
+            d.devices[i].status='approved';
+          }
+        }
+        return writeDevices(d);
+      }).then(function(r){
+        if(r===null){ paint(); return; }
+        toast('已设为主账号，此后不可拒绝或删除','ok');
+        paint();
+      }).catch(function(err){
+        toast(err.message||'操作失败','bad');
+        b.disabled=false;
+      });
+      return;
+    }
+
     var id=b.dataset.ok||b.dataset.no||b.dataset.del;
     if(!id) return;
     var act=b.dataset.ok?'approve':b.dataset.no?'reject':'delete';
     b.disabled=true;
+
     readDevices().then(function(d){
       d.devices=d.devices||[];
+      // 双保险：目标是主账号就不许动
+      for(var i=0;i<d.devices.length;i++){
+        if(d.devices[i].id===id && d.devices[i].primary){
+          toast('主账号不可更改','bad');
+          return null;
+        }
+      }
       if(act==='delete'){
         d.devices=d.devices.filter(function(x){ return x.id!==id; });
       } else {
@@ -624,7 +706,8 @@ function showDevices(){
         }
       }
       return writeDevices(d);
-    }).then(function(){
+    }).then(function(r){
+      if(r===null){ paint(); return; }
       toast(act==='approve'?'已允许该设备登录':act==='reject'?'已拒绝该设备':'已从列表移除','ok');
       paint();
     }).catch(function(err){
