@@ -199,7 +199,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .devic{width:32px;height:32px;border-radius:9px;background:var(--card2);display:grid;place-items:center;flex:none;color:var(--dim)}
 .devic svg{width:16px;height:16px}
 .devmeta{flex:1;min-width:0}
-.devmeta b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.devmeta b{display:block;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:break-word}
+.devmeta b .nw{display:inline;font-size:inherit;color:inherit;margin:0;white-space:nowrap}
 .devmeta span{display:block;font-size:11.5px;color:var(--dim2);margin-top:1px}
 .devrow .now{font-size:11px;color:#3fb950;border:1px solid rgba(63,185,80,.3);background:rgba(63,185,80,.1);padding:2px 8px;border-radius:20px;flex:none}
 .devacts{display:flex;gap:3px;flex:none}
@@ -540,6 +541,12 @@ function deviceLabelFrom(ua){
     os='其它设备';
   }
 
+  // 安卓手机把机型代号一起写出来（如 2206122SC），同系统不同机型一眼分得开
+  if(/Android/.test(ua)){
+    var mdl=deviceModel(ua);
+    if(mdl && os.indexOf(mdl)<0) os+=' · '+mdl;
+  }
+
   // App 内置浏览器优先：这些 UA 里同样带 Chrome 标记
   if((m=ua.match(/MicroMessenger\/(\d+(?:\.\d+)?)/)))  br='微信 '+m[1];
   else if((m=ua.match(/baiduboxapp\/(\d+\.\d+)/)))    br='百度 '+m[1];
@@ -563,8 +570,11 @@ function deviceLabelFrom(ua){
 function deviceModel(ua){
   ua=String(ua||'');
   var m=ua.match(/Android\s+[\d.]+\s*;\s*([^;)]+?)\s+Build/);
-  if(m) return m[1].trim();
-  return '';
+  if(!m) return '';
+  var s=m[1].trim();
+  // Chrome 的 UA 精简模式会把机型抹成 K，这种写了反而误导
+  if(s.length<3 || /^(K|wv|Mobile|Tablet|Linux)$/i.test(s)) return '';
+  return s;
 }
 
 // 屏幕逻辑分辨率，用来给同类设备做二次区分（412×915 和 393×873 是不同机型）
@@ -573,6 +583,25 @@ function deviceSig(){
     var dpr=Math.round((window.devicePixelRatio||1)*10)/10;
     return (screen.width||0)+'×'+(screen.height||0)+(dpr!==1?' @'+dpr+'x':'');
   }catch(e){ return ''; }
+}
+
+// 硬件特征（核心数 / 内存档位 / 触点数），同型号的两台机器靠它再分一层
+function deviceHw(){
+  try{
+    return [(navigator.hardwareConcurrency||0),(navigator.deviceMemory||0),(navigator.maxTouchPoints||0)].join('/');
+  }catch(e){ return ''; }
+}
+
+// 整机指纹 = UA + 分辨率 + 硬件特征。
+// 同一台机器的同一个浏览器，换标签页、换域名镜像（70z.xyz ↔ 70-z.github.io）、
+// 清了站点数据，指纹都一样；靠它把「这台机器」认回来，而不是每次生成一个新设备。
+function devFp(){ return navigator.userAgent+'|'+deviceSig()+'|'+deviceHw(); }
+
+function sameMachine(x, ua, sig, fp){
+  if(!x) return false;
+  if(x.fp) return x.fp===fp;
+  // 老记录没存指纹，退化成 UA + 分辨率比对
+  return x.ua===ua && String(x.sig||'')===String(sig||'');
 }
 
 // 设备 ID 后四位，两台同名设备靠它区分
@@ -591,12 +620,12 @@ function readDevices(){
     // gen = 清除批次。主账号每点一次「清除其他设备」就 +1，
     // 本机存的 fd.gen 落后于它，就说明被清除过，必须重新输便携码
     d.gen=Number(d.gen)||0;
-    // 老记录懒迁移：用存着的 UA 重新解析出带版本号的名字
+    // 老记录懒迁移：用存着的 UA 重新解析出带版本号、带机型名字的标签
     d.devices.forEach(function(dv){
-      if(dv.lv!==3 && dv.ua){
+      if(dv.lv!==4 && dv.ua){
         dv.label=deviceLabelFrom(dv.ua);
         dv.model=deviceModel(dv.ua);
-        dv.lv=3;
+        dv.lv=4;
       }
     });
     d.__sha=res.sha;
@@ -633,39 +662,92 @@ function writeDevices(d){
   });
 }
 
-function touchDevice(){
-  var id=myDeviceId();
-  return readDevices().then(function(d){
-    var found=false, skip=false;
-    for(var i=0;i<d.devices.length;i++){
-      if(d.devices[i].id===id){
-        found=true;
-        if(Date.now()-(d.devices[i].seen||0)<600000) skip=true;
-        d.devices[i].seen=Date.now();
-        d.devices[i].ua=navigator.userAgent;
-        d.devices[i].label=deviceLabel();
-        d.devices[i].sig=deviceSig();
-      }
+// 决定「本机」到底是设备表里的哪一条记录。返回 {id, rec, adopted}
+// 设备 ID 只存在 localStorage 里，换个标签页（尤其是换域名镜像登录）、清了站点数据都会丢，
+// 一丢表里就多出一条「新设备」，主账号也跟着失效。所以先用整机指纹把旧记录认回来。
+function resolveDeviceId(list){
+  list=list||[];
+  var id=localStorage.getItem('fd.did')||'';
+  var ua=navigator.userAgent, sig=deviceSig(), fp=devFp();
+  var mine=null, primFp=null, newest=null;
+
+  for(var i=0;i<list.length;i++){
+    var x=list[i];
+    if(id && x.id===id) mine=x;
+    if(sameMachine(x,ua,sig,fp)){
+      if(x.primary) primFp=x;
+      if(!newest || (x.seen||0)>(newest.seen||0)) newest=x;
     }
-    if(!found){
-      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),sig:deviceSig(),ts:Date.now(),seen:Date.now(),status:'approved'});
+  }
+
+  // 1) 本来就是主账号，直接用
+  if(mine && mine.primary) return {id:id, rec:mine};
+
+  // 2) 本机那条不是主账号，但这台机器上已经有一个主账号了
+  //    → 是同一个浏览器/同一台机器留下的影子记录，认领主账号
+  if(primFp && (!mine || mine.id!==primFp.id)){
+    localStorage.setItem('fd.did',primFp.id);
+    return {id:primFp.id, rec:primFp, adopted:true};
+  }
+
+  // 3) 本机没 ID 或记录被删过，但表里有同一台机器的记录 → 认领它，别登记成新设备
+  if(!mine && newest){
+    localStorage.setItem('fd.did',newest.id);
+    return {id:newest.id, rec:newest, adopted:true};
+  }
+  if(mine) return {id:id, rec:mine};
+  return {id:id||myDeviceId(), rec:null};
+}
+
+function touchDevice(){
+  return readDevices().then(function(d){
+    if(!d.devices) d.devices=[];
+    var ua=navigator.userAgent, sig=deviceSig(), hw=deviceHw(), fp=devFp();
+    var r=resolveDeviceId(d.devices);
+    var id=r.id;
+
+    // 影子记录合并：主账号在本机时，把「UA、分辨率、硬件特征全都一样」的其他记录清掉，
+    // 列表里不会再出现两条一模一样的本机（被拒绝的记录保留，免得把封禁也一起洗掉）
+    var prim=null;
+    for(var i=0;i<d.devices.length;i++) if(d.devices[i].primary) prim=d.devices[i];
+    if(prim && prim.id===id && d.devices.length>1){
+      d.devices=d.devices.filter(function(x){
+        if(x.id===id) return true;
+        if(x.status==='rejected') return true;
+        return !sameMachine(x,ua,sig,fp);
+      });
+    }
+
+    var found=null;
+    for(var i=0;i<d.devices.length;i++) if(d.devices[i].id===id) found=d.devices[i];
+    var skip=false;
+    if(found){
+      if(Date.now()-(found.seen||0)<600000 && found.fp && found.lv===4) skip=true;
+      found.seen=Date.now();
+      found.ua=ua;
+      found.label=deviceLabel();
+      found.sig=sig;
+      found.hw=hw;
+      found.fp=fp;
+      found.model=deviceModel(ua);
+      found.lv=4;
+    } else {
+      d.devices.push({id:id,ua:ua,label:deviceLabel(),sig:sig,hw:hw,fp:fp,model:deviceModel(ua),ts:Date.now(),seen:Date.now(),status:'approved',lv:4});
     }
     if(d.devices.length>20) d.devices=d.devices.slice(-20);
-    if(skip&&found) return null;
+    if(skip && found && !r.adopted) return null;
     return writeDevices(d);
   });
 }
 
 function checkAccess(force){
-  var known=localStorage.getItem('fd.did');
+  var wasKnown=!!localStorage.getItem('fd.did');
   return readDevices().then(function(d){
     var list=d.devices||[];
     var gen=Number(d.gen)||0;
     var mine=Number(localStorage.getItem('fd.gen')||0);
-    var me=null;
-    if(known){
-      for(var i=0;i<list.length;i++) if(list[i].id===known) me=list[i];
-    }
+    var r=resolveDeviceId(list);
+    var me=r.rec;
 
     // 主账号不受任何限制，永远放行，顺便把版本号对齐
     if(me && me.primary){
@@ -673,14 +755,21 @@ function checkAccess(force){
       return {ok:true};
     }
 
-    // 别人点过「清除其他设备」：本机版本号落后，交还凭证，要求重新输便携码
-    // force = 刚刚手动输了 Token / 便携码，等同于重新验证过，直接跟上最新版本
-    if(known && gen>mine && !force){
+    // 认领回表里已有的记录 = 这台机器登记过，只是换了个标签页/域名进来，
+    // 不该当成新设备，也不该按「被清除」处理，直接跟上批次号
+    if(r.adopted){
+      localStorage.setItem('fd.gen',String(gen));
+      if(me && (me.status||'approved')==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
+      return {ok:true};
+    }
+
+    // 别人点过「清除其他设备」：本机批次号落后，交还凭证，要求重新输便携码
+    // force = 刚刚手动输了 Token / 便携码，等同于重新验证过，直接跟上最新批次
+    if(wasKnown && gen>mine && !force){
       return {ok:false, why:'这台设备已被清除，请重新输入便携码', kick:true};
     }
     localStorage.setItem('fd.gen',String(gen));
 
-    if(!known) return {ok:true};
     if(me){
       var st=me.status||'approved';
       if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
@@ -696,8 +785,9 @@ function checkAccess(force){
 function wipeOthers(){
   return readDevices().then(function(d){
     var list=d.devices||[];
-    var prim=null, me=myDeviceId(), keep=[];
+    var prim=null, keep=[];
     for(var i=0;i<list.length;i++) if(list[i].primary) prim=list[i];
+    var me=resolveDeviceId(list).id;
     if(prim){
       keep=[prim];
     } else {
@@ -722,7 +812,7 @@ function showDevices(){
   mask.innerHTML='<div class="modal"><h3>已登录的设备</h3>'
     +'<div id="devList" style="margin:8px 0 4px"><p>读取中…</p></div>'
     +'<div class="row2" style="margin-top:14px"><button class="btn danger" id="wipeBtn">清除其他设备</button><button class="btn ghost" data-close>关闭</button></div>'
-    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。<br><b style="color:#d29922">主账号</b>是你锁定的那台设备，永远放行，任何人都不能拒绝或删除它。<br><b style="color:#ff8a84">清除其他设备</b>会把主账号以外的记录一次性删光，那些设备下次打开会自动退出，必须重新输入便携码。注意：若某台设备已拿到本地凭证，技术上仍能直接访问仓库 —— 要彻底失效只能更换底层 Token。</div>'
+    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。<br><b style="color:#d29922">主账号</b>认的是整台机器（UA + 分辨率 + 硬件特征），同一台机器开新标签页、换域名进来都会自动认回来，永远放行，任何人都不能拒绝或删除它。<br><b style="color:#ff8a84">清除其他设备</b>会把主账号以外的记录一次性删光，那些设备下次打开会自动退出，必须重新输入便携码。注意：若某台设备已拿到本地凭证，技术上仍能直接访问仓库 —— 要彻底失效只能更换底层 Token。</div>'
     +'</div>';
   document.body.appendChild(mask);
   mask.addEventListener('click',function(e){ if(e.target===mask) mask.remove(); });
@@ -733,7 +823,7 @@ function showDevices(){
   function paint(){
     readDevices().then(function(d){
       var list=(d.devices||[]).slice().sort(function(a,b){ return (b.seen||0)-(a.seen||0); });
-      var my=myDeviceId();
+      var my=resolveDeviceId(list).id;
       var hasPrim=false, iAmIn=false, iAmPrim=false;
       list.forEach(function(x){
         if(x.primary) hasPrim=true;
@@ -793,9 +883,14 @@ function showDevices(){
             +'</div>';
         }
 
+        // 设备名按「 · 」拆段，只允许在分隔符处换行，避免把「百度」这种词掰成两半
+        var nameHtml=String(dv.label||'未知设备').split(' · ').map(function(sg){
+          return '<span class="nw">'+esc(sg)+'</span>';
+        }).join(' · ');
+
         html+='<div class="devrow'+(isPrim?' master-row':'')+'">'
           +'<div class="devic">'+DEV_ICON+'</div>'
-          +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+(isMe?' <span style="color:#3fb950;font-size:11px">本机</span>':'')+'</b>'
+          +'<div class="devmeta"><b>'+nameHtml+(isMe?' <span style="color:#3fb950;font-size:11px">本机</span>':'')+'</b>'
           +  '<span class="st '+stCls+'" title="'+esc(tip)+'"><i></i><em>'+esc(bits.join(' · '))+'</em></span></div>'
           +right
           +'</div>';
