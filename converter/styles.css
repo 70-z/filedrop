@@ -30,12 +30,31 @@ button, .button { cursor: pointer; }
   background: rgba(255, 249, 252, .95);
   border-bottom: 1px solid var(--line);
   display: flex;
-  justify-content: space-between;
+  gap: 12px;
+  justify-content: flex-start;
   padding: 16px max(24px, calc((100vw - 1120px) / 2));
   position: sticky;
   top: 0;
   z-index: 5;
 }
+.back-home {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  display: inline-flex;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 3px;
+  height: 34px;
+  padding: 0 10px 0 7px;
+  text-decoration: none;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.back-home:hover { background: var(--rose-soft); border-color: #e9bed3; color: var(--rose); }
+.back-home svg { height: 15px; width: 15px; }
 .brand { align-items: center; display: inline-flex; font-weight: 800; gap: 10px; }
 .brand-mark {
   align-items: center;
@@ -49,7 +68,7 @@ button, .button { cursor: pointer; }
   letter-spacing: 0;
   width: 34px;
 }
-.nav-links { align-items: center; display: flex; gap: 22px; font-size: 14px; }
+.nav-links { align-items: center; display: flex; gap: 22px; font-size: 14px; margin-left: auto; }
 .nav-links a { color: var(--muted); }
 .nav-links a:hover { color: var(--ink); }
 .nav-links .nav-download { color: var(--rose); font-weight: 700; }
@@ -165,7 +184,9 @@ button, .button { cursor: pointer; }
 
 @media (max-width: 760px) {
   .sitebar { padding: 13px 16px; }
-  .nav-links { gap: 11px; }
+  .brand { min-width: 0; }
+  .brand > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-links { flex: none; gap: 11px; }
   .nav-links a:not(.nav-download) { display: none; }
   .nav-download { font-size: 12px; }
   .section-wrap { padding-left: 16px; padding-right: 16px; }
@@ -181,4 +202,10 @@ button, .button { cursor: pointer; }
   .file-count { margin-right: 0; }
   .demo-row audio { max-width: 155px; }
   .download-strip { align-items: flex-start; flex-direction: column; gap: 18px; margin-bottom: 52px; }
+}
+
+@media (max-width: 560px) {
+  .back-home { justify-content: center; padding: 0; width: 34px; }
+  .back-home span { display: none; }
+  .nav-download { font-size: 11px; }
 }
