@@ -663,11 +663,13 @@ function touchDevice(){
 }
 
 function isRevoked(){
-  var id=myDeviceId();
+  // 只有「本机之前登录过」才有资格被判定为移除；全新设备一律放行
+  var known=localStorage.getItem('fd.did');
+  if(!known) return Promise.resolve(false);
   return readDevices().then(function(d){
     var list=d.devices||[];
     if(!list.length) return false;
-    for(var i=0;i<list.length;i++) if(list[i].id===id) return false;
+    for(var i=0;i<list.length;i++) if(list[i].id===known) return false;
     return true;
   }).catch(function(){ return false; });
 }
