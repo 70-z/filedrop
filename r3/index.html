@@ -643,8 +643,11 @@ function myDeviceId(){
   return id;
 }
 
-function deviceLabel(){
-  var ua=navigator.userAgent, os, br, m;
+function deviceLabel(){ return deviceLabelFrom(navigator.userAgent); }
+
+function deviceLabelFrom(ua){
+  ua=String(ua||'');
+  var os, br, m;
   if(/iPad/.test(ua)){
     m=ua.match(/OS (\d+)[_.]/);  os='iPad'+(m?' · iPadOS '+m[1]:'');
   } else if(/iPhone|iPod/.test(ua)){
@@ -661,7 +664,15 @@ function deviceLabel(){
     os='其它设备';
   }
 
-  if((m=ua.match(/Edg[A-Za-z]*\/(\d+)/)))      br='Edge '+m[1];
+  // App 内置浏览器优先：这些 UA 里同样带 Chrome 标记
+  if((m=ua.match(/MicroMessenger\/(\d+(?:\.\d+)?)/)))  br='微信 '+m[1];
+  else if((m=ua.match(/baiduboxapp\/(\d+\.\d+)/)))    br='百度 '+m[1];
+  else if((m=ua.match(/\bQQ\/(\d+)/)))                 br='QQ '+m[1];
+  else if(/Weibo/i.test(ua))                              br='微博';
+  else if(/AlipayClient/.test(ua))                        br='支付宝';
+  else if(/DingTalk/.test(ua))                            br='钉钉';
+  else if(/aweme/i.test(ua))                              br='抖音';
+  else if((m=ua.match(/Edg[A-Za-z]*\/(\d+)/)))      br='Edge '+m[1];
   else if((m=ua.match(/OPR\/(\d+)/)))           br='Opera '+m[1];
   else if((m=ua.match(/(?:Firefox|FxiOS)\/(\d+)/))) br='Firefox '+m[1];
   else if((m=ua.match(/(?:Chrome|CriOS)\/(\d+)/)))  br='Chrome '+m[1];
@@ -670,6 +681,14 @@ function deviceLabel(){
   else                                           br='浏览器';
 
   return os+' · '+br;
+}
+
+// Android 机型代号，同品牌同系统的手机靠它区分
+function deviceModel(ua){
+  ua=String(ua||'');
+  var m=ua.match(/Android\s+[\d.]+\s*;\s*([^;)]+?)\s+Build/);
+  if(m) return m[1].trim();
+  return '';
 }
 
 // 屏幕逻辑分辨率，用来给同类设备做二次区分（412×915 和 393×873 是不同机型）
@@ -687,7 +706,20 @@ function shortId(id){
 
 function readDevices(){
   return s3('GET',DEVICE_FILE).then(function(res){ return res.text(); })
-    .then(function(t){ try{ return JSON.parse(t)||{devices:[]}; }catch(e){ return {devices:[]}; } })
+    .then(function(t){
+      var d;
+      try{ d=JSON.parse(t)||{devices:[]}; }catch(e){ d={devices:[]}; }
+      if(!d.devices) d.devices=[];
+      // 老记录懒迁移：用存着的 UA 重新解析出带版本号的名字
+      d.devices.forEach(function(dv){
+        if(dv.lv!==3 && dv.ua){
+        dv.label=deviceLabelFrom(dv.ua);
+        dv.model=deviceModel(dv.ua);
+        dv.lv=3;
+      }
+      });
+      return d;
+    })
     .catch(function(){ return {devices:[]}; });
 }
 
@@ -804,6 +836,7 @@ function showDevices(){
         var tip='最后访问 '+(t||'—');
         if(dv.ts) tip+=' | 首次登记 '+fmtTime(new Date(dv.ts).toISOString());
         if(dv.id) tip+=' | ID '+dv.id;
+        if(dv.model) tip+=' | 机型 '+dv.model;
         if(dv.ua) tip+=' | '+dv.ua;
 
         var right='';
