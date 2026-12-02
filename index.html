@@ -52,6 +52,7 @@ input{font:inherit;color:inherit}
 }
 .mark svg{width:20px;height:20px}
 .brand b{font-size:17px;letter-spacing:.2px;font-weight:650}
+.brand.solo b{font-size:23px;font-weight:700;letter-spacing:2px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .panel h1{margin:0 0 6px;font-size:16px;font-weight:600}
 .panel p.sub{margin:0 0 18px;color:var(--dim);font-size:13px;line-height:1.6}
@@ -99,7 +100,7 @@ details.help a{color:#ffa9c7;text-decoration:none}
 .tile:active{transform:translateY(0)}
 .tile-ic{width:64px;height:64px;border-radius:18px;overflow:hidden;display:grid;place-items:center;flex:none;box-shadow:0 10px 24px -15px rgba(255,95,142,.9)}
 .tile-ic img{width:100%;height:100%;object-fit:cover;display:block}
-.tile-ic.fd{background:linear-gradient(140deg,rgba(255,95,142,.22),rgba(255,163,198,.08));border:1px solid rgba(255,95,142,.42);color:#ff9dbe;box-shadow:0 10px 24px -18px rgba(255,95,142,.9)}
+.tile-ic.fd{background:linear-gradient(140deg,var(--acc),var(--acc2))}
 .tile-ic.fd svg{width:29px;height:29px}
 .tile b{font-size:13.5px;font-weight:620;letter-spacing:.2px;line-height:1.3}
 .tile small{font-size:11.5px;color:var(--dim2);line-height:1.45}
@@ -294,12 +295,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 <!-- ================= 登录 ================= -->
 <div id="authWrap">
   <div class="auth">
-    <div class="brand">
-      <div class="mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      </div>
-      <b>FileDrop</b>
-    </div>
+    <div class="brand solo"><b>70</b></div>
 
     <!-- 入口：两个图标 -->
     <div class="portal" id="portal">
@@ -310,7 +306,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       </a>
       <button class="tile" id="enterDrop" type="button">
         <span class="tile-ic fd">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         </span>
         <b>FileDrop</b>
         <small>输入便携码进入</small>
@@ -1055,7 +1051,7 @@ function showAuth(mode){
   }
 }
 
-function connect(token, manual){
+function connect(token, manual, auto){
   token = token.trim();
   if(!token){ authErr('请先粘贴 Token'); return; }
   $('loginBtn').disabled = true;
@@ -1090,8 +1086,14 @@ function connect(token, manual){
       return;
     }
     S.token = '';
-    setAuthTab('token');
-    authErr(e.message || '连接失败');
+    if(auto){
+      // 点 FileDrop 触发的那次：失败就明说，别把用户扔进 Token 面板
+      setAuthTab('pin');
+      authErr('本机保存的登录已失效，请重新输入便携码');
+    } else {
+      setAuthTab('token');
+      authErr(e.message || '连接失败');
+    }
   }).then(function(){
     $('loginBtn').disabled = false;
     $('loginBtn').textContent = '连接';
@@ -1714,7 +1716,16 @@ $('tabPin').addEventListener('click', function(){
   setAuthTab('pin');
   $('authErr').classList.add('hide');
 });
-$('enterDrop').addEventListener('click', function(){ showAuth('pin'); });
+$('enterDrop').addEventListener('click', function(){
+  showAuth('pin');
+  // 本机存过凭证就直接连，连不上再让用户输便携码
+  if(S.token){
+    var pb = $('pinLoginBtn');
+    pb.disabled = true;
+    pb.innerHTML = '<span class="spin"></span>自动登录…';
+    connect(S.token, false, true);
+  }
+});
 $('backPortal').addEventListener('click', function(){
   $('authErr').classList.add('hide');
   showAuth();
@@ -1806,11 +1817,8 @@ if(location.hash.indexOf('#k=') === 0){
   }
 }
 if(!booted){
-  if(S.token){
-    connect(S.token);
-  } else {
-    showAuth();
-  }
+  // 不再一进来就自动进主界面：先停在入口页，点 FileDrop 才连
+  showAuth();
 }
 })();
 </script>
