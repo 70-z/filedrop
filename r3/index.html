@@ -622,7 +622,7 @@ function pinLogin(){
     .then(function(plain){
       var c=JSON.parse(plain);
       if(!c.a||!c.s) throw new Error('便携码内容无效');
-      return connect(c.a,c.s);
+      return connect(c.a,c.s,true);
     })
     .catch(function(e){
       authErr(e.message||'解密失败');
@@ -710,6 +710,9 @@ function readDevices(){
       var d;
       try{ d=JSON.parse(t)||{devices:[]}; }catch(e){ d={devices:[]}; }
       if(!d.devices) d.devices=[];
+      // gen = 清除批次。主账号每点一次「清除其他设备」就 +1，
+      // 本机存的 r3.gen 落后于它，就说明被清除过，必须重新输便携码
+      d.gen=Number(d.gen)||0;
       // 老记录懒迁移：用存着的 UA 重新解析出带版本号的名字
       d.devices.forEach(function(dv){
         if(dv.lv!==3 && dv.ua){
@@ -720,7 +723,7 @@ function readDevices(){
       });
       return d;
     })
-    .catch(function(){ return {devices:[]}; });
+    .catch(function(){ return {devices:[],gen:0}; });
 }
 
 function writeDevices(d){
@@ -741,6 +744,10 @@ function writeDevices(d){
         d.devices.push(prim);
       }
     }
+    // gen 只增不减：别的设备晚一步写回旧表，也不会把清除批次冲掉
+    var gen=Number(d.gen);
+    if(isNaN(gen)) gen=Number(old.gen)||0;
+    d.gen=Math.max(gen,Number(old.gen)||0);
     return s3('PUT',DEVICE_FILE,{},JSON.stringify(d));
   });
 }
@@ -769,24 +776,64 @@ function touchDevice(){
   });
 }
 
-function checkAccess(){
+function checkAccess(force){
   // 返回 {ok:bool, why:string}
-  // 规则：pending 与 rejected 都拦截；设备表为空时第一台自动放行
+  // 规则：主账号永远放行；被清除过的设备要重输便携码；被拒绝的设备拦截
   var known=localStorage.getItem('fd.did');
   return readDevices().then(function(d){
     var list=d.devices||[];
+    var gen=Number(d.gen)||0;
+    var mine=Number(localStorage.getItem('r3.gen')||0);
+    var me=null;
+    if(known){
+      for(var i=0;i<list.length;i++) if(list[i].id===known) me=list[i];
+    }
+
+    // 主账号不受任何限制，永远放行，顺便把版本号对齐
+    if(me && me.primary){
+      localStorage.setItem('r3.gen',String(gen));
+      return {ok:true};
+    }
+
+    // 别人点过「清除其他设备」：本机版本号落后，交还凭证，要求重新输便携码
+    // force = 刚刚手动输了 AK/SK 或便携码，等同于重新验证过，直接跟上最新版本
+    if(known && gen>mine && !force){
+      return {ok:false, why:'这台设备已被清除，请重新输入便携码', kick:true};
+    }
+    localStorage.setItem('r3.gen',String(gen));
+
     if(!known) return {ok:true};
-    for(var i=0;i<list.length;i++){
-      if(list[i].id===known){
-        if(list[i].primary) return {ok:true};   // 主账号不受任何限制
-        var st=list[i].status||'approved';
-        if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
-        return {ok:true};
-      }
+    if(me){
+      var st=me.status||'approved';
+      if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
     }
     // 表里没有 = 从没登录过或被删除，一律放行
     return {ok:true};
   }).catch(function(){ return {ok:true}; });
+}
+
+// 一键清除：只留主账号，其余记录全删，并把 gen 推进一格
+// 推进 gen 是关键 —— 光删记录没用（表里没记录默认放行），
+// 版本号对不上，那些设备才会被请去重输便携码
+function wipeOthers(){
+  return readDevices().then(function(d){
+    var list=d.devices||[];
+    var prim=null, me=myDeviceId(), keep=[];
+    for(var i=0;i<list.length;i++) if(list[i].primary) prim=list[i];
+    if(prim){
+      keep=[prim];
+    } else {
+      // 还没设主账号时至少保住本机，别把自己也清出去
+      for(var i=0;i<list.length;i++) if(list[i].id===me) keep=[list[i]];
+    }
+    var removed=list.length-keep.length;
+    d.devices=keep;
+    d.gen=(Number(d.gen)||0)+1;
+    return writeDevices(d).then(function(){
+      localStorage.setItem('r3.gen',String(d.gen));
+      return removed;
+    });
+  });
 }
 
 var DEV_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M6 18h5"/><rect x="16.5" y="11" width="6" height="10" rx="1.4"/></svg>';
@@ -796,8 +843,8 @@ function showDevices(){
   mask.className='mask';
   mask.innerHTML='<div class="modal"><h3>已登录的设备</h3>'
     +'<div id="devList" style="margin:8px 0 4px"><p>读取中…</p></div>'
-    +'<div class="row2" style="margin-top:14px"><button class="btn ghost" data-close>关闭</button></div>'
-    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。<br><b style="color:#d29922">主账号</b>是你锁定的那台设备，永远放行，任何人都不能拒绝或删除它。注意：若某台设备已拿到本地凭证，技术上仍能直接访问存储 —— 要彻底失效只能更换底层 AK/SK。</div>'
+    +'<div class="row2" style="margin-top:14px"><button class="btn danger" id="wipeBtn">清除其他设备</button><button class="btn ghost" data-close>关闭</button></div>'
+    +'<div class="tip">新设备登录会自动放行。点「拒绝」可禁止某台设备登录，点「同意」恢复它的权限，删除则把它从列表里清除。<br><b style="color:#d29922">主账号</b>是你锁定的那台设备，永远放行，任何人都不能拒绝或删除它。<br><b style="color:#ff8a84">清除其他设备</b>会把主账号以外的记录一次性删光，那些设备下次打开会自动退出，必须重新输入便携码。注意：若某台设备已拿到本地凭证，技术上仍能直接访问存储 —— 要彻底失效只能更换底层 AK/SK。</div>'
     +'</div>';
   document.body.appendChild(mask);
   mask.addEventListener('click',function(e){ if(e.target===mask) mask.remove(); });
@@ -809,12 +856,26 @@ function showDevices(){
     readDevices().then(function(d){
       var list=(d.devices||[]).slice().sort(function(a,b){ return (b.seen||0)-(a.seen||0); });
       var my=myDeviceId();
+      var hasPrim=false, iAmIn=false, iAmPrim=false;
+      list.forEach(function(x){
+        if(x.primary) hasPrim=true;
+        if(x.id===my){ iAmIn=true; if(x.primary) iAmPrim=true; }
+      });
+
+      // 清除按钮：实时显示会清掉几台，没得清或不是主账号就置灰
+      var wb=mask.querySelector('#wipeBtn');
+      var keepN=hasPrim?1:(iAmIn?1:0);
+      var others=Math.max(0,list.length-keepN);
+      var canWipe=!hasPrim||iAmPrim;
+      wb.dataset.n=others;
+      wb.disabled=!others||!canWipe;
+      wb.title=canWipe?'清除主账号以外的所有设备记录':'只有主账号可以清除其他设备';
+      wb.textContent=others?('清除其他设备（'+others+'）'):'清除其他设备';
+
       if(!list.length){
         box.innerHTML='<p style="text-align:center;color:#5f6b7d;font-size:12.5px;margin:16px 0">还没有登记过设备</p>';
         return;
       }
-      var hasPrim=false;
-      list.forEach(function(x){ if(x.primary) hasPrim=true; });
       var html='';
       list.forEach(function(dv){
         var isMe=dv.id===my;
@@ -930,6 +991,34 @@ function showDevices(){
     });
   });
 
+  // 一键清除：二次确认，防手滑
+  mask.querySelector('#wipeBtn').onclick=function(){
+    var n=parseInt(this.dataset.n||'0',10)||0;
+    if(!n){ toast('没有其他设备需要清除'); return; }
+    var m2=document.createElement('div');
+    m2.className='mask';
+    m2.innerHTML='<div class="modal"><h3>清除其他设备？</h3>'
+      +'<p>将删除另外 <b style="color:#e6edf5">'+n+'</b> 台设备的记录，只保留主账号。<br>这些设备下次打开会自动退出，必须重新输入 8 位便携码才能进来。</p>'
+      +'<div class="row2"><button class="btn ghost" data-no>取消</button><button class="btn danger" data-yes>确认清除</button></div></div>';
+    document.body.appendChild(m2);
+    m2.addEventListener('click',function(e){ if(e.target===m2) m2.remove(); });
+    m2.querySelector('[data-no]').onclick=function(){ m2.remove(); };
+    m2.querySelector('[data-yes]').onclick=function(){
+      var y=this;
+      y.disabled=true;
+      y.innerHTML='<span class="spin"></span>清除中';
+      wipeOthers().then(function(removed){
+        m2.remove();
+        toast('已清除 '+removed+' 台设备，它们需要重新输入便携码','ok');
+        paint();
+      }).catch(function(err){
+        y.disabled=false;
+        y.textContent='确认清除';
+        toast(err.message||'清除失败','bad');
+      });
+    };
+  };
+
   paint();
 }
 
@@ -938,7 +1027,7 @@ function showApp(){$('authWrap').classList.add('hide');$('app').classList.remove
 function showAuth(){$('app').classList.add('hide');$('authWrap').classList.remove('hide');}
 function authErr(m){var e=$('authErr');e.textContent=m;e.classList.remove('hide');}
 
-function connect(ak,sk){
+function connect(ak,sk,manual){
   S.ak=String(ak||'').trim();
   S.sk=String(sk||'').trim();
   if(!S.ak||!S.sk){authErr('Access Key 和 Secret Key 都要填');return;}
@@ -947,7 +1036,7 @@ function connect(ak,sk){
   $('authErr').classList.add('hide');
   var probe=(S.sk.length>7);
   s3('GET','',{'list-type':'2','prefix':PREFIX,'max-keys':'1'}).then(function(){
-    return checkAccess();
+    return checkAccess(manual);
   }).then(function(acc){
     if(!acc.ok) throw new Error('__REVOKED__:'+acc.why);
     localStorage.setItem('r3.ak',S.ak);
@@ -963,7 +1052,14 @@ function connect(ak,sk){
       localStorage.removeItem('r3.sk');
       S.ak=''; S.sk='';
       showAuth();
-      authErr(e.message.split(':')[1]||'这台设备已被拒绝访问');
+      var why=e.message.split(':')[1]||'这台设备已被拒绝访问';
+      authErr(why);
+      // 被清除的设备统一走便携码重新登录，直接把面板切过去省一步
+      if(why.indexOf('便携码')>=0){
+        $('tabPin').classList.add('active'); $('tabKey').classList.remove('active');
+        $('panePin').classList.remove('hide'); $('paneKey').classList.add('hide');
+        setTimeout(function(){ $('pinInput').focus(); },80);
+      }
       return;
     }
     authErr(e.message||'连接失败');
@@ -1321,7 +1417,7 @@ function checkPinState(mask){
 }
 
 /* ---------- 事件 ---------- */
-$('loginBtn').addEventListener('click',function(){connect($('akInput').value,$('skInput').value);});
+$('loginBtn').addEventListener('click',function(){connect($('akInput').value,$('skInput').value,true);});
 $('pinLoginBtn').addEventListener('click',pinLogin);
 $('pinInput').addEventListener('input',function(){ this.value=normPin(this.value); });
 $('pinInput').addEventListener('keydown',function(e){ if(e.key==='Enter') pinLogin(); });
@@ -1335,7 +1431,7 @@ $('tabPin').addEventListener('click',function(){
   $('panePin').classList.remove('hide'); $('paneKey').classList.add('hide');
   $('authErr').classList.add('hide');
 });
-$('skInput').addEventListener('keydown',function(e){if(e.key==='Enter')connect($('akInput').value,$('skInput').value);});
+$('skInput').addEventListener('keydown',function(e){if(e.key==='Enter')connect($('akInput').value,$('skInput').value,true);});
 $('eyeBtn').addEventListener('click',function(){
   var i=$('skInput'); i.type=i.type==='password'?'text':'password';
 });
@@ -1400,7 +1496,7 @@ if(location.hash.indexOf('#k=')===0){
   if(raw){
     try{
       var cfg=JSON.parse(raw);
-      if(cfg&&cfg.a&&cfg.s){ booted=true; connect(cfg.a,cfg.s); }
+      if(cfg&&cfg.a&&cfg.s){ booted=true; connect(cfg.a,cfg.s,true); }
     }catch(e){}
   }
 }
