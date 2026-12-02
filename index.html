@@ -198,8 +198,21 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .devmeta b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .devmeta span{display:block;font-size:11.5px;color:var(--dim2);margin-top:1px}
 .devrow .now{font-size:11px;color:#3fb950;border:1px solid rgba(63,185,80,.3);background:rgba(63,185,80,.1);padding:2px 8px;border-radius:20px;flex:none}
-.devrow .kick{font-size:11.5px;color:#ff8a84;border:1px solid rgba(248,81,73,.3);border-radius:8px;padding:4px 10px;flex:none}
-.devrow .kick:hover{background:rgba(248,81,73,.12)}
+.devacts{display:flex;gap:3px;flex:none}
+.devacts button{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--dim2);border:1px solid transparent;transition:.13s}
+.devacts button svg{width:15px;height:15px}
+.devacts .ok{color:rgba(63,185,80,.8)}
+.devacts .no{color:rgba(210,153,34,.8)}
+.devacts .del{color:rgba(255,138,132,.75)}
+.devacts button:disabled{opacity:.28;cursor:default}
+.devacts .ok:hover{background:rgba(63,185,80,.15);color:#3fb950;border-color:rgba(63,185,80,.35)}
+.devacts .no:hover{background:rgba(210,153,34,.15);color:#d29922;border-color:rgba(210,153,34,.35)}
+.devacts .del:hover{background:rgba(248,81,73,.15);color:#ff8a84;border-color:rgba(248,81,73,.35)}
+.st{display:inline-flex;align-items:center;gap:4px}
+.st i{width:5px;height:5px;border-radius:50%;display:inline-block;flex:none}
+.st.a i{background:#3fb950}
+.st.p i{background:#d29922}
+.st.r i{background:#f85149}
 .rn{width:100%;padding:11px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);font-size:13.5px;outline:none;margin-bottom:14px}
 .rn:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
 .pvmask{padding:0!important;display:block!important;background:rgba(5,7,11,.92)}
@@ -524,7 +537,8 @@ function touchDevice(){
       }
     }
     if(!found){
-      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),ts:Date.now(),seen:Date.now()});
+      var isFirst=(d.devices.length===0);
+      d.devices.push({id:id,ua:navigator.userAgent,label:deviceLabel(),ts:Date.now(),seen:Date.now(),status:isFirst?'approved':'pending'});
     }
     if(d.devices.length>20) d.devices=d.devices.slice(-20);
     if(skip&&found) return null;
@@ -532,16 +546,22 @@ function touchDevice(){
   });
 }
 
-function isRevoked(){
-  // 只有「本机之前登录过」才有资格被判定为移除；全新设备一律放行
+function checkAccess(){
   var known=localStorage.getItem('fd.did');
-  if(!known) return Promise.resolve(false);
   return readDevices().then(function(d){
     var list=d.devices||[];
-    if(!list.length) return false;
-    for(var i=0;i<list.length;i++) if(list[i].id===known) return false;
-    return true;
-  }).catch(function(){ return false; });
+    if(!known) return {ok:true};
+    for(var i=0;i<list.length;i++){
+      if(list[i].id===known){
+        var st=list[i].status||'approved';
+        if(st==='rejected') return {ok:false, why:'这台设备已被拒绝访问'};
+        if(st==='pending') return {ok:false, why:'PENDING'};
+        return {ok:true};
+      }
+    }
+    // 本机有 ID 但表里没有 = 被删除过，按新设备处理
+    return list.length?{ok:false, why:'PENDING'}:{ok:true};
+  }).catch(function(){ return {ok:true}; });
 }
 
 var DEV_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M6 18h5"/><rect x="16.5" y="11" width="6" height="10" rx="1.4"/></svg>';
@@ -571,31 +591,47 @@ function showDevices(){
       var html='';
       list.forEach(function(dv){
         var isMe=dv.id===my;
-        var t=dv.seen?fmtTime(new Date(dv.seen).toISOString()):'';
+        var st=dv.status||'approved';
+        var t=dv.seen?fmtTime(new Date(dv.seen).toISOString()):'—';
+        var stTxt=st==='approved'?'已允许':st==='rejected'?'已拒绝':'待确认';
+        var stCls=st==='approved'?'a':st==='rejected'?'r':'p';
         html+='<div class="devrow">'
           +'<div class="devic">'+DEV_ICON+'</div>'
-          +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+'</b><span>'+(t||'—')+(isMe?' · 当前设备':'')+'</span></div>'
-          +(isMe?'<span class="now">本机</span>':'<button class="kick" data-kick="'+esc(dv.id)+'">退出</button>')
-          +'</div>';
+          +'<div class="devmeta"><b>'+esc(dv.label||'未知设备')+(isMe?' <span style="color:#3fb950;font-size:11px">本机</span>':'')+'</b>'
+          +  '<span class="st '+stCls+'"><i></i>'+stTxt+' · '+t+'</span></div>'
+          +'<div class="devacts">'
+          +  '<button class="ok"'+(isMe?' disabled':'')+' data-ok="'+esc(dv.id)+'" title="同意，允许这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 7"/></svg></button>'
+          +  '<button class="no"'+(isMe?' disabled':'')+' data-no="'+esc(dv.id)+'" title="拒绝，不让这台设备登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/></svg></button>'
+          +  '<button class="del"'+(isMe?' disabled':'')+' data-del="'+esc(dv.id)+'" title="从列表移除，下次当新设备放行"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button>'
+          +'</div></div>';
       });
       box.innerHTML=html;
     });
   }
 
   box.addEventListener('click',function(e){
-    var b=e.target.closest('[data-kick]');
+    var b=e.target.closest('button');
     if(!b) return;
-    var id=b.dataset.kick;
-    b.disabled=true; b.textContent='移除中';
+    var id=b.dataset.ok||b.dataset.no||b.dataset.del;
+    if(!id) return;
+    var act=b.dataset.ok?'approve':b.dataset.no?'reject':'delete';
+    b.disabled=true;
     readDevices().then(function(d){
-      d.devices=(d.devices||[]).filter(function(x){ return x.id!==id; });
+      d.devices=d.devices||[];
+      if(act==='delete'){
+        d.devices=d.devices.filter(function(x){ return x.id!==id; });
+      } else {
+        for(var i=0;i<d.devices.length;i++){
+          if(d.devices[i].id===id) d.devices[i].status=(act==='approve'?'approved':'rejected');
+        }
+      }
       return writeDevices(d);
     }).then(function(){
-      toast('已移除该设备','ok');
+      toast(act==='approve'?'已允许该设备登录':act==='reject'?'已拒绝该设备':'已从列表移除','ok');
       paint();
     }).catch(function(err){
       toast(err.message||'操作失败','bad');
-      b.disabled=false; b.textContent='退出';
+      b.disabled=false;
     });
   });
 
@@ -620,8 +656,9 @@ function connect(token){
     if(!repo) throw new Error('仓库不可访问');
     if(!repo.private) throw new Error('注意：' + VAULT + ' 不是私有仓库，为了安全请先改成 Private');
     S.branch = repo.default_branch || 'main';
-    return isRevoked().then(function(revoked){
-      if(revoked) throw new Error('__REVOKED__');
+    return checkAccess().then(function(acc){
+      if(!acc.ok && acc.why==='PENDING') throw new Error('__PENDING__');
+      if(!acc.ok) throw new Error('__REVOKED__:'+acc.why);
       localStorage.setItem('fd.token', S.token);
       localStorage.setItem('fd.owner', S.owner);
       $('whoami').textContent = S.owner + ' / ' + VAULT;
@@ -630,12 +667,16 @@ function connect(token){
       return touchDevice();
     }).then(function(){ loadFiles(); });
   }).catch(function(e){
-    if(e.message === '__REVOKED__'){
+    if(e.message === '__PENDING__'){
+      waitApproval(S.token);
+      return;
+    }
+    if(e.message && e.message.indexOf('__REVOKED__') === 0){
       localStorage.removeItem('fd.token');
       localStorage.removeItem('fd.owner');
       S.token = ''; S.owner = '';
       showAuth();
-      authErr('这台设备已被移除，请重新登录');
+      authErr(e.message.split(':')[1] || '这台设备已被拒绝访问');
       return;
     }
     S.token = '';
@@ -649,6 +690,25 @@ function authErr(msg){
   var el = $('authErr');
   el.textContent = msg;
   el.classList.remove('hide');
+}
+
+function waitApproval(tk){
+  showAuth();
+  authErr('这台设备正在等待批准。请在你已登录的设备上打开「已登录的设备」，点这台设备的「同意」。');
+  $('loginBtn').disabled=false;
+  $('loginBtn').textContent='连接';
+  var tries=0;
+  var t=setInterval(function(){
+    tries++;
+    checkAccess().then(function(acc){
+      if(acc.ok){
+        clearInterval(t);
+        $('authErr').classList.add('hide');
+        connect(tk);
+      }
+    });
+    if(tries>=40) clearInterval(t);
+  },5000);
 }
 
 /* ============ 列表 ============ */
