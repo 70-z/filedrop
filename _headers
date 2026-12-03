@@ -1,0 +1,27 @@
+# Cloudflare Pages 响应头
+# 目的：让重复打开走浏览器本地缓存，少一次 100 KB 的重新下载
+# （到 Cloudflare 边缘的握手才是主要耗时，这里只能省下重传那一部分）
+
+/
+  Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
+
+/index.html
+  Cache-Control: public, max-age=300
+
+/r3/
+  Cache-Control: public, max-age=300
+
+/r3/index.html
+  Cache-Control: public, max-age=300
+
+/converter/
+  Cache-Control: public, max-age=300
+
+# 静态资源（图标、APK）可以放久一点
+/*.jpg
+  Cache-Control: public, max-age=86400
+/*.png
+  Cache-Control: public, max-age=86400
+/*.apk
+  Cache-Control: public, max-age=86400
