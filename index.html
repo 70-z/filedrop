@@ -101,13 +101,18 @@ details.help a{color:#ffa9c7;text-decoration:none}
 .grp+.grp{margin-top:20px}
 .gh{margin:0 0 9px 2px;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--dim2);display:flex;align-items:center;gap:7px}
 .gh::before{content:"";flex:none;width:13px;height:2px;border-radius:1px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
-/* 二级分组（GitHub 推荐内部按用途再分） */
-.sub+.sub{margin-top:15px}
-.gh2{
-  margin:0 0 8px;padding-left:9px;line-height:1.15;
-  font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--dim);
-  border-left:2px solid var(--line2);
+/* 二级分组（GitHub 推荐内部按用途再分）：每一类关进一个框里 */
+.gsub{
+  padding:11px;border-radius:15px;
+  border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.024),rgba(255,255,255,.006));
 }
+.gsub+.gsub{margin-top:10px}
+.gh2{
+  margin:0 0 9px;display:flex;align-items:center;gap:6px;line-height:1.15;
+  font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--dim);
+}
+.gh2::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:hsl(var(--h,330) 70% 64%)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .tile{
   display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px 12px 17px;
@@ -299,6 +304,8 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   .grid{gap:8px;grid-template-columns:1fr}
   .auth.wide,.auth.wide .grid{max-width:none;grid-template-columns:1fr}
   .grp+.grp{margin-top:16px}
+  .gsub{padding:9px;border-radius:13px}
+  .gsub+.gsub{margin-top:8px}
   .tile{
     display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic title" "ic sub";
     column-gap:12px;row-gap:2px;align-items:center;text-align:left;padding:10px 13px;
@@ -405,7 +412,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
       <section class="grp">
         <h2 class="gh">GitHub 推荐</h2>
 
-        <div class="sub">
+        <div class="gsub" style="--h:330">
           <h3 class="gh2">破解替代</h3>
           <div class="grid">
             <a class="tile" href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener">
@@ -436,7 +443,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
           </div>
         </div>
 
-        <div class="sub">
+        <div class="gsub" style="--h:205">
           <h3 class="gh2">实用工具</h3>
           <div class="grid">
             <a class="tile" href="https://github.com/QL-Win/QuickLook" target="_blank" rel="noopener">
@@ -457,7 +464,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
           </div>
         </div>
 
-        <div class="sub">
+        <div class="gsub" style="--h:268">
           <h3 class="gh2">二游自动化</h3>
           <div class="grid">
             <a class="tile" href="https://github.com/moesnow/March7thAssistant" target="_blank" rel="noopener">
