@@ -18,6 +18,10 @@
 /converter/
   Cache-Control: public, max-age=300
 
+# Service Worker 本身必须每次校验，否则更新推不下去
+/sw.js
+  Cache-Control: no-cache
+
 # 静态资源（图标、APK）可以放久一点
 /*.jpg
   Cache-Control: public, max-age=86400
