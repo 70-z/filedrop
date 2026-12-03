@@ -94,8 +94,12 @@ details.help ol{margin:10px 0 0;padding-left:18px;color:var(--dim);font-size:12.
 details.help code{background:var(--bg2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;font-size:11.5px;color:#ffc6da;font-family:ui-monospace,Menlo,Consolas,monospace}
 details.help a{color:#ffa9c7;text-decoration:none}
 
-/* 入口门户：进来先选项目 */ 
-.portal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+/* 入口门户：按类型分组 */
+.portal{display:block}
+.grp+.grp{margin-top:20px}
+.gh{margin:0 0 9px 2px;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--dim2);display:flex;align-items:center;gap:7px}
+.gh::before{content:"";flex:none;width:13px;height:2px;border-radius:1px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .tile{
   display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px 12px 17px;
   text-decoration:none;color:inherit;text-align:center;
@@ -271,12 +275,16 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   header{gap:9px}
   .iconbtn{width:30px;height:30px}
   .iconbtn svg{width:16px;height:16px}
-  .portal{gap:9px}
-  .tile{padding:16px 8px 14px;gap:7px}
-  .tile-ic{width:52px;height:52px;border-radius:15px}
-  .tile-ic.fd svg,.tile-ic.r3 svg{width:24px;height:24px}
-  .tile b{font-size:12.5px}
-  .tile small{font-size:10.5px}
+  .grid{gap:8px;grid-template-columns:1fr}
+  .grp+.grp{margin-top:16px}
+  .tile{
+    display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic title" "ic sub";
+    column-gap:12px;row-gap:2px;align-items:center;text-align:left;padding:10px 13px;
+  }
+  .tile-ic{grid-area:ic;width:46px;height:46px;border-radius:13px}
+  .tile-ic.fd svg,.tile-ic.r3 svg{width:22px;height:22px}
+  .tile b{grid-area:title;align-self:end;font-size:13.5px}
+  .tile small{grid-area:sub;align-self:start;font-size:11.5px}
   .pvtip{display:none}
 }
 @media (max-width:390px){
@@ -310,27 +318,38 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   <div class="auth">
     <div class="brand solo"><b>70<span>Tools</span></b></div>
 
-    <!-- 入口：三个图标 -->
+    <!-- 入口：按类型分组 -->
     <div class="portal" id="portal">
-      <a class="tile" href="./converter/" target="_blank" rel="noopener">
-        <span class="tile-ic"><img src="converter-icon.jpg" alt="70 转换器"></span>
-        <b>70 转换器</b>
-        <small>图片 / 音频本地转换</small>
-      </a>
-      <button class="tile" id="enterDrop" type="button">
-        <span class="tile-ic fd">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        </span>
-        <b>FileDrop</b>
-        <small>文件中转站</small>
-      </button>
-      <a class="tile" href="./r3/">
-        <span class="tile-ic r3">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M12 15V9m0 0-2.2 2.2M12 9l2.2 2.2"/></svg>
-        </span>
-        <b>FileDrop R3</b>
-        <small>单文件可达数 GB</small>
-      </a>
+      <section class="grp">
+        <h2 class="gh">线上小工具</h2>
+        <div class="grid">
+          <button class="tile" id="enterDrop" type="button">
+            <span class="tile-ic fd">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </span>
+            <b>FileDrop</b>
+            <small>文件中转站</small>
+          </button>
+          <a class="tile" href="./r3/">
+            <span class="tile-ic r3">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M12 15V9m0 0-2.2 2.2M12 9l2.2 2.2"/></svg>
+            </span>
+            <b>FileDrop R3</b>
+            <small>单文件可达数 GB</small>
+          </a>
+        </div>
+      </section>
+
+      <section class="grp">
+        <h2 class="gh">App 宣传页</h2>
+        <div class="grid">
+          <a class="tile" href="./converter/" target="_blank" rel="noopener">
+            <span class="tile-ic"><img src="converter-icon.jpg" alt="70 转换器"></span>
+            <b>70 转换器</b>
+            <small>图片 / 音频本地转换</small>
+          </a>
+        </div>
+      </section>
     </div>
 
     <div class="panel hide" id="authPanel">
