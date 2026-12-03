@@ -2028,6 +2028,11 @@ if(!booted){
   if(document.readyState === 'complete') reg();
   else addEventListener('load', reg);
 })();
+
+// 自查：地址带 ?swcheck 时，把离线壳状态写进标题（第二次打开应显示 active）
+if(location.search.indexOf('swcheck') >= 0){
+  document.title = 'sw:' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'active' : 'none');
+}
 </script>
 </body>
 </html>
