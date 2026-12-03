@@ -55,7 +55,11 @@ input{font:inherit;color:inherit}
 .mark:active{transform:scale(.96)}
 .mark svg{width:20px;height:20px}
 .brand b{font-size:17px;letter-spacing:.2px;font-weight:650}
-.brand.solo b{font-size:23px;font-weight:700;letter-spacing:2px}
+.brand.solo b{display:inline-block;font-size:40px;font-weight:700;letter-spacing:-1.2px;line-height:1.05;
+  background:linear-gradient(104deg,#ffe0ec 0%,var(--acc2) 34%,var(--acc) 82%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent}
+.brand.solo b span{font-size:.46em;font-weight:600;letter-spacing:.16em;margin-left:5px;vertical-align:.16em}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .panel h1{margin:0 0 6px;font-size:16px;font-weight:600}
 .panel p.sub{margin:0 0 18px;color:var(--dim);font-size:13px;line-height:1.6}
@@ -304,7 +308,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 <!-- ================= 登录 ================= -->
 <div id="authWrap">
   <div class="auth">
-    <div class="brand solo"><b>70</b></div>
+    <div class="brand solo"><b>70<span>Tools</span></b></div>
 
     <!-- 入口：三个图标 -->
     <div class="portal" id="portal">
