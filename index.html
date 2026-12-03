@@ -44,6 +44,8 @@ input{font:inherit;color:inherit}
 /* ---------- 登录 ---------- */
 #authWrap{min-height:100vh;display:grid;place-items:center;padding:24px calc(18px + env(safe-area-inset-right)) calc(24px + var(--sab)) calc(18px + env(safe-area-inset-left))}
 .auth{width:100%;max-width:420px}
+.auth.wide{max-width:860px}
+.auth.wide .grid{grid-template-columns:repeat(4,1fr)}
 .brand{display:flex;align-items:center;gap:11px;margin-bottom:26px;justify-content:center}
 .mark{
   width:38px;height:38px;border-radius:11px;flex:none;
@@ -99,6 +101,13 @@ details.help a{color:#ffa9c7;text-decoration:none}
 .grp+.grp{margin-top:20px}
 .gh{margin:0 0 9px 2px;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--dim2);display:flex;align-items:center;gap:7px}
 .gh::before{content:"";flex:none;width:13px;height:2px;border-radius:1px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+/* 二级分组（GitHub 推荐内部按用途再分） */
+.sub+.sub{margin-top:15px}
+.gh2{
+  margin:0 0 8px;padding-left:9px;line-height:1.15;
+  font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--dim);
+  border-left:2px solid var(--line2);
+}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .tile{
   display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px 12px 17px;
@@ -113,6 +122,14 @@ details.help a{color:#ffa9c7;text-decoration:none}
 .tile-ic.fd{background:linear-gradient(140deg,var(--acc),var(--acc2))}
 .tile-ic.r3{background:linear-gradient(140deg,#8b5cf6,#c4a8ff)}
 .tile-ic.fd svg,.tile-ic.r3 svg{width:29px;height:29px}
+/* 外部工具：字标 / GitHub 图标，用 --h 控制色相 */
+.tile-ic.mono{
+  background:linear-gradient(140deg,hsl(var(--h,330) 64% 46%),hsl(var(--h,330) 80% 66%));
+  font-size:17px;font-weight:700;letter-spacing:.3px;color:#fff;
+}
+.tile-ic.mono.sm{font-size:13.5px;letter-spacing:0}
+.tile-ic.git{background:linear-gradient(140deg,hsl(var(--h,268) 50% 40%),hsl(var(--h,268) 60% 58%))}
+.tile-ic.git svg{width:26px;height:26px}
 .tile b{font-size:13.5px;font-weight:620;letter-spacing:.2px;line-height:1.3}
 .tile small{font-size:11.5px;color:var(--dim2);line-height:1.45}
 .back{display:inline-flex;align-items:center;gap:2px;margin:-3px 0 12px -4px;font-size:12.5px;color:var(--dim);padding:4px 8px;border-radius:7px}
@@ -263,6 +280,10 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .pvbtn{padding:6px 14px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);font-size:12.5px;color:var(--txt);flex:none}
 .pvbtn:hover{background:#2b1d25}
 .pvf{flex:1;width:100%;border:0;background:#fff}
+@media (max-width:820px){
+  .auth.wide{max-width:none}
+  .auth.wide .grid{grid-template-columns:repeat(2,1fr)}
+}
 @media (max-width:520px){
   main{padding:12px 12px calc(34px + var(--sab))}
   .drop{padding:22px 14px}
@@ -276,6 +297,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   .iconbtn{width:30px;height:30px}
   .iconbtn svg{width:16px;height:16px}
   .grid{gap:8px;grid-template-columns:1fr}
+  .auth.wide,.auth.wide .grid{max-width:none;grid-template-columns:1fr}
   .grp+.grp{margin-top:16px}
   .tile{
     display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic title" "ic sub";
@@ -283,6 +305,9 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   }
   .tile-ic{grid-area:ic;width:46px;height:46px;border-radius:13px}
   .tile-ic.fd svg,.tile-ic.r3 svg{width:22px;height:22px}
+  .tile-ic.mono{font-size:14px}
+  .tile-ic.mono.sm{font-size:11.5px}
+  .tile-ic.git svg{width:22px;height:22px}
   .tile b{grid-area:title;align-self:end;font-size:13.5px}
   .tile small{grid-area:sub;align-self:start;font-size:11.5px}
   .pvtip{display:none}
@@ -315,7 +340,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 
 <!-- ================= 登录 ================= -->
 <div id="authWrap">
-  <div class="auth">
+  <div class="auth wide">
     <div class="brand solo"><b>70<span>Tools</span></b></div>
 
     <!-- 入口：按类型分组 -->
@@ -348,6 +373,114 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
             <b>70 转换器</b>
             <small>图片 / 音频本地转换</small>
           </a>
+        </div>
+      </section>
+
+      <section class="grp">
+        <h2 class="gh">推荐小工具</h2>
+        <div class="grid">
+          <a class="tile" href="https://ytdlp.online" target="_blank" rel="noopener">
+            <span class="tile-ic mono" style="--h:352">YT</span>
+            <b>ytdlp</b>
+            <small>粘个链接就下视频</small>
+          </a>
+          <a class="tile" href="https://twinslide.com/app" target="_blank" rel="noopener">
+            <span class="tile-ic mono" style="--h:268">TS</span>
+            <b>twinslide</b>
+            <small>手机遥控的幻灯片</small>
+          </a>
+          <a class="tile" href="https://xn--mes358aby2apfg.site" target="_blank" rel="noopener">
+            <span class="tile-ic mono" style="--h:190">机</span>
+            <b>赔钱机场</b>
+            <small>平价代理订阅</small>
+          </a>
+          <a class="tile" href="https://www.ilovepdf.com" target="_blank" rel="noopener">
+            <span class="tile-ic mono sm" style="--h:14">PDF</span>
+            <b>PDF tools</b>
+            <small>合并 · 拆分 · 转换</small>
+          </a>
+        </div>
+      </section>
+
+      <section class="grp">
+        <h2 class="gh">GitHub 推荐</h2>
+
+        <div class="sub">
+          <h3 class="gh2">破解替代</h3>
+          <div class="grid">
+            <a class="tile" href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:322"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>workbuddy2api-hub</b>
+              <small>把 AI 助手包成 API</small>
+            </a>
+            <a class="tile" href="https://github.com/Predidit/Kazumi" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:334"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>Kazumi</b>
+              <small>番剧聚合播放器</small>
+            </a>
+            <a class="tile" href="https://github.com/OpenCut-app/OpenCut" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:346"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>开源版剪映</b>
+              <small>开源视频剪辑器</small>
+            </a>
+            <a class="tile" href="https://github.com/CYQawa/YunX" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:358"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>网盘解析</b>
+              <small>网盘直链加速下载</small>
+            </a>
+            <a class="tile" href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:10"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>视频下载</b>
+              <small>yt-dlp 命令行下载</small>
+            </a>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3 class="gh2">实用工具</h3>
+          <div class="grid">
+            <a class="tile" href="https://github.com/QL-Win/QuickLook" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:198"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>空格快速预览</b>
+              <small>按空格秒开预览</small>
+            </a>
+            <a class="tile" href="https://github.com/cjpais/Handy" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:212"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>语音转文字</b>
+              <small>本地离线语音转写</small>
+            </a>
+            <a class="tile" href="https://github.com/File-New-Project/EarTrumpet" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:226"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>分应用控制音量</b>
+              <small>每个 App 单独调音量</small>
+            </a>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3 class="gh2">二游自动化</h3>
+          <div class="grid">
+            <a class="tile" href="https://github.com/moesnow/March7thAssistant" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:258"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>三月七小助手</b>
+              <small>崩铁日常一键托管</small>
+            </a>
+            <a class="tile" href="https://github.com/babalae/better-genshin-impact" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:272"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>better-gi原神</b>
+              <small>原神自动战斗采集</small>
+            </a>
+            <a class="tile" href="https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:286"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>ZZZ-OneDragon绝区零</b>
+              <small>绝区零一条龙日常</small>
+            </a>
+            <a class="tile" href="https://github.com/ok-oldking/ok-wuthering-waves" target="_blank" rel="noopener">
+              <span class="tile-ic git" style="--h:300"><svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <b>ok-wuthering-waves鸣潮</b>
+              <small>鸣潮自动战斗日常</small>
+            </a>
+          </div>
         </div>
       </section>
     </div>
@@ -1079,11 +1212,13 @@ function showAuth(mode){
   $('app').classList.add('hide');
   $('authWrap').classList.remove('hide');
   if(mode === 'pin'){
+    setPortalWide(false);
     $('portal').classList.add('hide');
     $('authPanel').classList.remove('hide');
     setAuthTab('pin');
     try{ $('pinInput').focus(); }catch(e){}
   } else {
+    setPortalWide(true);
     $('portal').classList.remove('hide');
     $('authPanel').classList.add('hide');
   }
@@ -1145,8 +1280,14 @@ function authErr(msg){
   el.textContent = msg;
   el.classList.remove('hide');
   // 报错必须看得见：入口页收起，登录面板亮出来
+  setPortalWide(false);
   $('portal').classList.add('hide');
   $('authPanel').classList.remove('hide');
+}
+// 入口页条目多，桌面放宽；登录面板仍是窄卡片
+function setPortalWide(on){
+  var a = document.querySelector('#authWrap .auth');
+  if(a) a.classList.toggle('wide', !!on);
 }
 
 /* ============ 列表 ============ */
