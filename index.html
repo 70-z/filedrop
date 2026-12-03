@@ -2018,6 +2018,16 @@ if(!booted){
   showAuth();
 }
 })();
+
+// 离线壳：第二次打开起直接读本地，绕开这条慢线路的握手
+(function(){
+  if(!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  function reg(){
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function(){});
+  }
+  if(document.readyState === 'complete') reg();
+  else addEventListener('load', reg);
+})();
 </script>
 </body>
 </html>
