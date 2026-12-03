@@ -99,8 +99,8 @@ details.help a{color:#ffa9c7;text-decoration:none}
 /* 入口门户：按类型分组 */
 .portal{display:block}
 .grp+.grp{margin-top:20px}
-.gh{margin:0 0 9px 2px;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--dim2);display:flex;align-items:center;gap:7px}
-.gh::before{content:"";flex:none;width:13px;height:2px;border-radius:1px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.gh{margin:0 0 10px 2px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--dim);display:flex;align-items:center;gap:8px}
+.gh::before{content:"";flex:none;width:16px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 /* 二级分组（GitHub 推荐内部按用途再分）：折叠成一条按钮，点开才展开 */
 .gsub{
   border-radius:15px;border:1px solid var(--line);overflow:hidden;
@@ -110,15 +110,15 @@ details.help a{color:#ffa9c7;text-decoration:none}
 .gsub[open]{border-color:rgba(255,95,142,.26)}
 .gsub+.gsub{margin-top:10px}
 .ghead{
-  display:flex;align-items:center;gap:8px;padding:12px 13px;cursor:pointer;
-  font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--dim);
+  display:flex;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;
+  font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--dim);
   list-style:none;-webkit-tap-highlight-color:transparent;
   transition:background .15s,color .15s;
 }
 .ghead::-webkit-details-marker{display:none}
 .ghead::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:hsl(var(--h,330) 70% 64%)}
 .ghead:hover{background:rgba(255,255,255,.032);color:var(--txt)}
-.ghead .cnt{font-size:10.5px;font-weight:500;color:var(--dim2);letter-spacing:0}
+.ghead .cnt{font-size:11.5px;font-weight:500;color:var(--dim2);letter-spacing:0}
 .ghead .cv{margin-left:auto;flex:none;color:var(--dim2);transition:transform .2s}
 .gsub[open] .cv{transform:rotate(180deg)}
 .gsub .grid{padding:0 11px 11px}
@@ -315,7 +315,7 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
   .grp+.grp{margin-top:16px}
   .gsub{border-radius:13px}
   .gsub+.gsub{margin-top:8px}
-  .ghead{padding:11px 11px;font-size:12.5px}
+  .ghead{padding:12px 12px;font-size:13px}
   .gsub .grid{padding:0 8px 8px}
   .tile{
     display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic title" "ic sub";
