@@ -1238,6 +1238,25 @@ function render(){
 }
 
 /* ---------- 上传 ---------- */
+// 浏览器给的 file.type 常常是空串或 text/plain（安卓选文件尤其容易），
+// 存成 text/plain 的话，下载下来会被当文本、扩展名变 .txt，所以按后缀兜一次
+function sniffType(name,t){
+  var e=(name.split('.').pop()||'').toLowerCase();
+  var m={apk:'application/vnd.android.package-archive',zip:'application/zip',
+    rar:'application/vnd.rar','7z':'application/x-7z-compressed',
+    exe:'application/vnd.microsoft.portable-executable',msi:'application/x-msi',
+    dmg:'application/x-apple-diskimage',iso:'application/x-iso9660-image',
+    pdf:'application/pdf',mp4:'video/mp4',mp3:'audio/mpeg',m4a:'audio/mp4',
+    png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',
+    doc:'application/msword',
+    docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls:'application/vnd.ms-excel',
+    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt:'application/vnd.ms-powerpoint',
+    pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+  if(!t||t==='text/plain'||t==='application/octet-stream'||t==='application/unknown') return m[e]||t||'application/octet-stream';
+  return t;
+}
 function uploadOne(file,pctEl,barEl){
   var key=PREFIX+file.name;
   var path='/'+BUCKET+'/'+encPath(key);
@@ -1246,7 +1265,7 @@ function uploadOne(file,pctEl,barEl){
       var xhr=new XMLHttpRequest();
       xhr.open('PUT',r.url,true);
       for(var k in r.headers) xhr.setRequestHeader(k,r.headers[k]);
-      xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+      xhr.setRequestHeader('Content-Type',sniffType(file.name,file.type));
       xhr.timeout=0;
       var t0=Date.now();
       xhr.upload.onprogress=function(e){
