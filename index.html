@@ -1699,6 +1699,26 @@ function mimeOf(name){
   return null;
 }
 
+// 下载专用：Blob 不给 type 时安卓会当成文本，存下来就是 .txt
+function dlMime(name){
+  var e = (name.split('.').pop() || '').toLowerCase();
+  var m = {
+    apk: 'application/vnd.android.package-archive',
+    xapk: 'application/octet-stream', aab: 'application/octet-stream',
+    zip: 'application/zip', rar: 'application/vnd.rar', '7z': 'application/x-7z-compressed',
+    exe: 'application/vnd.microsoft.portable-executable',
+    msi: 'application/x-msi', dmg: 'application/x-apple-diskimage', iso: 'application/x-iso9660-image',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    epub: 'application/epub+zip', ttf: 'font/ttf', otf: 'font/otf', woff2: 'font/woff2'
+  };
+  return m[e] || mimeOf(name) || 'application/octet-stream';
+}
+
 function isHtml(name){
   var e = (name.split('.').pop() || '').toLowerCase();
   return e === 'html' || e === 'htm' || e === 'xhtml';
@@ -1847,7 +1867,7 @@ function download(name){
     var bin = atob((blob.content || '').replace(/\s/g, ''));
     var arr = new Uint8Array(bin.length);
     for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([arr]));
+    var url = URL.createObjectURL(new Blob([arr], { type: dlMime(name) }));
     var a = document.createElement('a');
     a.href = url;
     a.download = name;
