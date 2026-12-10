@@ -756,6 +756,13 @@ function api(path, opts){
       }
       return data;
     });
+  }).catch(function(e){
+    // fetch 本身失败（DNS/被墙/断网）抛的是 TypeError: Failed to fetch，翻成人话
+    if(e && e.status) throw e;
+    if(/Failed to fetch|NetworkError|Load failed|network/i.test(String(e && e.message))){
+      throw new Error('连不上 GitHub 服务器，检查网络或稍后再试');
+    }
+    throw e;
   });
 }
 
@@ -1696,6 +1703,39 @@ function showLogin(){
   };
 }
 
+/* p.enc 只有 188 字节，但这条线路抖得厉害：直连失败就换 GitHub raw，再退到离线缓存 */
+function fetchTextWithTimeout(url, ms){
+  return new Promise(function(resolve, reject){
+    var ctl = null, timer = null;
+    try { ctl = new AbortController(); } catch(e){}
+    var opts = { cache: 'no-store' };
+    if(ctl) opts.signal = ctl.signal;
+    timer = setTimeout(function(){
+      if(ctl){ try { ctl.abort(); } catch(e){} }
+      reject(new Error('超时'));
+    }, ms || 12000);
+    fetch(url, opts).then(function(r){
+      if(!r.ok){ clearTimeout(timer); reject(new Error('HTTP ' + r.status)); return; }
+      return r.text().then(function(t){ clearTimeout(timer); resolve(t); }, function(e){ clearTimeout(timer); reject(e); });
+    }).catch(function(e){ clearTimeout(timer); reject(e); });
+  });
+}
+
+function loadPinEnc(){
+  var n = Date.now();
+  return fetchTextWithTimeout('./p.enc?t=' + n, 12000)
+    .catch(function(){
+      return fetchTextWithTimeout('https://raw.githubusercontent.com/70-z/filedrop/main/p.enc?t=' + n, 12000);
+    })
+    .catch(function(){
+      if(!('caches' in window)) throw new Error('连不上服务器，检查网络后再试');
+      return caches.match('./p.enc').then(function(r){
+        if(!r) throw new Error('连不上服务器，检查网络后再试');
+        return r.text();
+      });
+    });
+}
+
 function checkPinState(mask){
   var el = mask.querySelector('#pinState');
   fetch('./p.enc?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
@@ -1717,15 +1757,18 @@ function pinLogin(){
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span>解密中…';
   $('authErr').classList.add('hide');
-  fetch('./p.enc?t=' + Date.now(), { cache: 'no-store' })
-    .then(function(r){
-      if(!r.ok) throw new Error('这个站点上还没有设置过便携码，先用 Token 登录一次去设置');
-      return r.text();
+  loadPinEnc()
+    .then(function(txt){
+      if(!txt || !txt.trim()) throw new Error('这个站点上还没有设置过便携码，先用 Token 登录一次去设置');
+      return decryptToken(pin, txt.trim());
     })
-    .then(function(txt){ return decryptToken(pin, txt.trim()); })
     .then(function(token){ S.token = token; return connect(token, true); })
     .catch(function(e){
-      authErr(e.message || '解密失败');
+      var msg = (e && e.message) || '解密失败';
+      if(/Failed to fetch|NetworkError|Load failed|超时|连不上/i.test(msg)){
+        msg = '连不上服务器（线路不稳），再点一次，或换镜像 70-z.github.io/filedrop 打开';
+      }
+      authErr(msg);
       btn.disabled = false;
       btn.textContent = '登录';
     });
