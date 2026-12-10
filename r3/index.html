@@ -171,9 +171,11 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .acts svg{width:15.5px;height:15.5px}
 
 /* 批量多选 */
-.selbtn{flex:none;font-size:12px;color:var(--dim);padding:8px 13px;border-radius:9px;background:var(--card);border:1px solid var(--line);transition:.13s;white-space:nowrap}
-.selbtn:hover{border-color:var(--line2);color:var(--txt)}
-.selbtn.on{border-color:rgba(255,95,142,.45);color:var(--acc)}
+.selbtn{flex:none;display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--txt);padding:8px 12px;border-radius:9px;background:var(--card2);border:1px solid var(--line2);transition:.13s;white-space:nowrap}
+.selbtn svg{width:14px;height:14px;flex:none;opacity:.85}
+.selbtn:hover{border-color:rgba(255,95,142,.45);color:var(--acc)}
+.selbtn:hover svg{opacity:1}
+.selbtn.on{border-color:var(--acc);color:var(--acc);background:rgba(255,95,142,.12)}
 .chk{display:none;width:21px;height:21px;border-radius:50%;border:1.5px solid var(--line2);flex:none;place-items:center;color:#fff;transition:.13s}
 .chk svg{width:12px;height:12px;opacity:0;transition:.13s}
 .list.selmode .row{cursor:pointer}
@@ -396,7 +398,10 @@ body.selmode{padding-bottom:76px}
       </div>
       <div class="tools-end">
         <div class="stat" id="stat"></div>
-        <button class="selbtn" id="selBtn" type="button">多选</button>
+        <button class="selbtn" id="selBtn" type="button" title="多选：批量下载或删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.6 2.6 5.4-5.4"/></svg>
+          <span>多选</span>
+        </button>
       </div>
     </div>
 
@@ -1679,7 +1684,7 @@ function selMode(on){
   if(!S.selmode) SEL={};
   document.body.classList.toggle('selmode',S.selmode);
   $('list').classList.toggle('selmode',S.selmode);
-  $('selBtn').textContent=S.selmode?'完成':'多选';
+  $('selBtn').querySelector('span').textContent=S.selmode?'完成':'多选';
   $('selBtn').classList.toggle('on',S.selmode);
   var rows=$('list').querySelectorAll('.row');
   for(var i=0;i<rows.length;i++){rows[i].classList.toggle('on',!!SEL[rows[i].dataset.file]);}
