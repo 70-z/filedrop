@@ -4,7 +4,7 @@
  * 换版本：把 V 改一下（每次部署都改），旧缓存会在 activate 时清掉。
  * 注意：所有 key 都按 SW 的作用域算，这样挂在 70z.xyz/ 和 70-z.github.io/filedrop/ 下都能用。
  */
-const V = 'v2-2026-12-05';
+const V = 'v3-2026-12-10';
 const CACHE = '70tools-' + V;
 
 const SCOPE = self.registration.scope;                       // .../ 或 .../filedrop/
