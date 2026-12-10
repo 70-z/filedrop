@@ -170,6 +170,34 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
 .acts button.del:hover{background:rgba(248,81,73,.14);color:#ff8a84}
 .acts svg{width:15.5px;height:15.5px}
 
+/* 批量多选 */
+.selbtn{flex:none;font-size:12px;color:var(--dim);padding:8px 13px;border-radius:9px;background:var(--card);border:1px solid var(--line);transition:.13s;white-space:nowrap}
+.selbtn:hover{border-color:var(--line2);color:var(--txt)}
+.selbtn.on{border-color:rgba(255,95,142,.45);color:var(--acc)}
+.chk{display:none;width:21px;height:21px;border-radius:50%;border:1.5px solid var(--line2);flex:none;place-items:center;color:#fff;transition:.13s}
+.chk svg{width:12px;height:12px;opacity:0;transition:.13s}
+.list.selmode .row{cursor:pointer}
+.list.selmode .acts{display:none}
+.list.selmode .chk{display:grid}
+.row.on{background:rgba(255,95,142,.1)}
+.row.on .chk{background:var(--acc);border-color:var(--acc)}
+.row.on .chk svg{opacity:1}
+.selbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:80;background:rgba(15,10,13,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom))}
+body.selmode .selbar{display:block}
+body.selmode{padding-bottom:76px}
+.selbar .inner{display:flex;align-items:center;gap:8px;width:100%;max-width:680px;margin:0 auto}
+.sb-all{flex:none;font-size:12px;color:var(--dim);padding:9px 11px;border-radius:9px;border:1px solid var(--line);transition:.13s}
+.sb-all:hover{color:var(--txt);border-color:var(--line2)}
+.sb-n{flex:1;min-width:0;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sb-n b{color:var(--txt);font-weight:600}
+.sb-btn{flex:none;font-size:12.5px;padding:9px 14px;border-radius:9px;background:var(--card2);border:1px solid var(--line2);color:var(--txt);font-variant-numeric:tabular-nums}
+.sb-btn:disabled{opacity:.4}
+.sb-btn.danger{background:rgba(248,81,73,.14);border-color:rgba(248,81,73,.3);color:#ff8a84}
+.tools-end{display:flex;align-items:center;gap:9px;margin-left:auto;flex:none;min-width:0}
+@media (max-width:520px){
+  .tools-end{width:100%;margin-left:0;justify-content:space-between}
+}
+
 .empty{text-align:center;padding:46px 20px;color:var(--dim2)}
 .empty svg{width:38px;height:38px;opacity:.5;margin-bottom:12px}
 .empty b{display:block;color:var(--dim);font-size:13.5px;font-weight:500;margin-bottom:4px}
@@ -366,7 +394,10 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="searchInput" placeholder="搜索文件…" autocomplete="off" spellcheck="false">
       </div>
-      <div class="stat" id="stat"></div>
+      <div class="tools-end">
+        <div class="stat" id="stat"></div>
+        <button class="selbtn" id="selBtn" type="button">多选</button>
+      </div>
     </div>
 
     <div class="list" id="list"></div>
@@ -378,6 +409,13 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(40px + var(--sab))}
     </div>
   </main>
 </div>
+
+<div class="selbar" id="selBar"><div class="inner">
+  <button class="sb-all" id="selAll" type="button">全选</button>
+  <span class="sb-n" id="selN">已选 0 项</span>
+  <button class="sb-btn" id="selDl" type="button">下载</button>
+  <button class="sb-btn danger" id="selRm" type="button">删除</button>
+</div></div>
 
 <div id="toasts"></div>
 
@@ -1223,6 +1261,7 @@ function render(){
     var ext=(f.name.split('.').pop()||'?');
     if(ext.length>4) ext=ext.slice(0,4);
     html+='<div class="row" data-file="'+esc(f.name)+'">'
+      +'<span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-9"/></svg></span>'
       +'<div class="ficon" style="background:'+iconColor(f.name)+'1f;color:'+iconColor(f.name)+'">'+esc(ext)+'</div>'
       +'<div class="meta"><div class="nm">'+esc(f.name)+'</div>'
       +  '<div class="dt"><span class="sz">'+fmtSize(f.size)+'</span><i>·</i><span>'+fmtTime(f.time)+'</span></div>'
@@ -1235,6 +1274,14 @@ function render(){
       +'</div></div>';
   });
   box.innerHTML=html;
+  if(S.selmode){
+    var rs=box.querySelectorAll('.row'),keep={};
+    for(var j=0;j<rs.length;j++){
+      if(SEL[rs[j].dataset.file]){keep[rs[j].dataset.file]=true;rs[j].classList.add('on');}
+    }
+    SEL=keep;
+    syncSel();
+  }
 }
 
 /* ---------- 上传 ---------- */
@@ -1345,9 +1392,9 @@ function openFile(name){
   });
 }
 function download(name){
-  if(!findFile(name)) return;
+  if(!findFile(name)) return Promise.resolve();
   toast('正在准备 '+name+'…');
-  presign('GET',PREFIX+name,{'response-content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name)},600).then(function(url){
+  return presign('GET',PREFIX+name,{'response-content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name)},600).then(function(url){
     var a=document.createElement('a');
     a.href=url; a.style.display='none';
     document.body.appendChild(a); a.click(); a.remove();
@@ -1604,8 +1651,120 @@ $('list').addEventListener('click',function(e){
     if(b.dataset.rn) confirmRename(b.dataset.rn);
     if(b.dataset.dl) download(b.dataset.dl);
     if(b.dataset.rm) confirmDelete(b.dataset.rm);
+    return;
+  }
+  if(S.selmode){
+    var row=e.target.closest('.row');
+    if(row&&row.dataset.file) selToggle(row.dataset.file);
   }
 });
+
+/* ---------- 批量选择 ---------- */
+var SEL={};
+function selNames(){return Object.keys(SEL).filter(function(n){return SEL[n];});}
+
+function syncSel(){
+  var n=selNames().length;
+  $('selN').innerHTML='已选 <b>'+n+'</b> 项';
+  $('selDl').disabled=n===0;
+  $('selRm').disabled=n===0;
+  if(!$('selDl').dataset.busy) $('selDl').textContent='下载';
+  var rows=$('list').querySelectorAll('.row'),cnt=0;
+  for(var i=0;i<rows.length;i++){if(rows[i].classList.contains('on')) cnt++;}
+  $('selAll').textContent=(rows.length&&cnt===rows.length)?'取消全选':'全选';
+}
+
+function selMode(on){
+  S.selmode=!!on;
+  if(!S.selmode) SEL={};
+  document.body.classList.toggle('selmode',S.selmode);
+  $('list').classList.toggle('selmode',S.selmode);
+  $('selBtn').textContent=S.selmode?'完成':'多选';
+  $('selBtn').classList.toggle('on',S.selmode);
+  var rows=$('list').querySelectorAll('.row');
+  for(var i=0;i<rows.length;i++){rows[i].classList.toggle('on',!!SEL[rows[i].dataset.file]);}
+  syncSel();
+}
+
+function selToggle(name){
+  SEL[name]=!SEL[name];
+  var rows=$('list').querySelectorAll('.row');
+  for(var i=0;i<rows.length;i++){if(rows[i].dataset.file===name) rows[i].classList.toggle('on',!!SEL[name]);}
+  syncSel();
+}
+
+function downloadMany(){
+  var names=selNames();
+  if(!names.length){toast('先选文件','bad');return;}
+  if(names.length>1) toast('连续下载 '+names.length+' 个，浏览器询问时点「允许」','ok');
+  var i=0,n=names.length,dl=$('selDl');
+  dl.dataset.busy='1';
+  dl.disabled=true;
+  (function step(){
+    if(i>=n){
+      delete dl.dataset.busy;
+      dl.disabled=false;
+      dl.textContent='下载';
+      toast('已发起 '+n+' 个下载','ok');
+      return;
+    }
+    var nm=names[i++];
+    dl.textContent=i+'/'+n;
+    var p;
+    try{p=download(nm);}catch(err){p=null;}
+    Promise.resolve(p).catch(function(){}).then(function(){setTimeout(step,700);});
+  })();
+}
+
+function confirmDeleteMany(){
+  var names=selNames();
+  if(!names.length){toast('先选文件','bad');return;}
+  var mask=document.createElement('div');
+  mask.className='mask';
+  var preview=names.slice(0,5).map(function(n){return esc(n);}).join('<br>');
+  if(names.length>5) preview+='<br>…还有 '+(names.length-5)+' 个';
+  mask.innerHTML='<div class="modal"><h3>删除 '+names.length+' 个文件？</h3>'
+    +'<p>'+preview+'</p>'
+    +'<p class="tip">删除后无法恢复，对象存储里的文件会一起移除。</p>'
+    +'<div class="row2"><button class="btn ghost" data-no>取消</button><button class="btn danger" data-yes>全部删除</button></div></div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){if(e.target===mask) mask.remove();});
+  mask.querySelector('[data-no]').onclick=function(){mask.remove();};
+  mask.querySelector('[data-yes]').onclick=function(){
+    var btn=mask.querySelector('[data-yes]');
+    btn.disabled=true;
+    var i=0,ok=0,fail=0;
+    (function step(){
+      if(i>=names.length){
+        mask.remove();
+        toast('已删除 '+ok+' 个'+(fail?'，'+fail+' 个失败':''),fail?'bad':'ok');
+        selMode(false);
+        loadFiles();
+        return;
+      }
+      var nm=names[i++];
+      btn.innerHTML='<span class="spin"></span>'+i+'/'+names.length;
+      var f=findFile(nm);
+      if(!f){fail++;return step();}
+      s3('DELETE',f.key).then(function(){ok++;step();}).catch(function(){fail++;step();});
+    })();
+  };
+}
+
+$('selBtn').addEventListener('click',function(){selMode(!S.selmode);});
+$('selAll').addEventListener('click',function(){
+  var rows=$('list').querySelectorAll('.row');
+  var allOn=rows.length>0;
+  for(var i=0;i<rows.length;i++){if(!rows[i].classList.contains('on')) allOn=false;}
+  SEL={};
+  if(!allOn){
+    for(var j=0;j<rows.length;j++) SEL[rows[j].dataset.file]=true;
+  }
+  for(var k=0;k<rows.length;k++) rows[k].classList.toggle('on',!!SEL[rows[k].dataset.file]);
+  syncSel();
+});
+$('selDl').addEventListener('click',downloadMany);
+$('selRm').addEventListener('click',confirmDeleteMany);
 
 /* ---------- 启动 ---------- */
 var booted=false;
