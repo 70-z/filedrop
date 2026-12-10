@@ -4,7 +4,7 @@
  * 换版本：把 V 改一下（每次部署都改），旧缓存会在 activate 时清掉。
  * 注意：所有 key 都按 SW 的作用域算，这样挂在 70z.xyz/ 和 70-z.github.io/filedrop/ 下都能用。
  */
-const V = 'v5-2026-12-10';
+const V = 'v6-2026-12-10';
 const CACHE = '70tools-' + V;
 
 const SCOPE = self.registration.scope;                       // .../ 或 .../filedrop/
@@ -12,19 +12,40 @@ const URL_SHELL = new URL('./', SCOPE).href;                // 目录首页
 const KEY_SHELL = new URL('index.html', SCOPE).pathname;    // 缓存里用的 key
 const KEY_ICON = new URL('converter-icon.jpg', SCOPE).pathname;
 
+const OFFLINE_HTML = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+  + '<title>线路有点慢</title>'
+  + '<div style="margin:0;background:#0f0a0d;color:#f6eef2;font:14px/1.7 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">'
+  + '<div><div style="font-size:19px;font-weight:600;margin-bottom:8px">这条线路暂时连不上</div>'
+  + '<p style="color:#ad98a3;margin:0 0 18px">等一下再试，或者换镜像打开。</p>'
+  + '<button onclick="location.reload()" style="font:inherit;padding:10px 20px;border-radius:10px;border:1px solid #ff5f8e;background:rgba(255,95,142,.15);color:#ff5f8e">重试</button>'
+  + '<p style="margin-top:18px;font-size:12px"><a href="https://70-z.github.io/filedrop/" style="color:#77626e">镜像 70-z.github.io/filedrop</a></p>'
+  + '</div></div>';
+
+// 单个文件最多等 6 秒：线路烂的时候宁可不缓存，也不能让 install 卡死
+// （install 挂太久会被浏览器直接掐掉，等于离线壳永远装不上）
+function grab(c, key, url, ms) {
+  return (async function () {
+    let ctl = null, timer = null;
+    try { ctl = new AbortController(); } catch (e) {}
+    timer = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, ms || 6000);
+    try {
+      const r = await fetch(url, { cache: 'reload', signal: ctl ? ctl.signal : undefined });
+      if (r && r.ok) await c.put(key, r);
+    } catch (err) { /* 这次没拿到就算了，运行时还会补 */ }
+    clearTimeout(timer);
+  })();
+}
+
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     const c = await caches.open(CACHE);
-    const jobs = [
-      [KEY_SHELL, URL_SHELL],
-      [KEY_ICON, new URL('converter-icon.jpg', SCOPE).href]
-    ].map(async function (pair) {
-      try {
-        const r = await fetch(pair[1], { cache: 'reload' });
-        if (r && r.ok) await c.put(pair[0], r);
-      } catch (err) { /* 线路太差就算了，下次再说 */ }
-    });
-    await Promise.all(jobs);
+    // 三个页面一起铺，装完之后门户 / R3 / 转换器都是秒开
+    await Promise.all([
+      grab(c, KEY_SHELL, URL_SHELL),
+      grab(c, KEY_ICON, new URL('converter-icon.jpg', SCOPE).href),
+      grab(c, new URL('r3/index.html', SCOPE).pathname, new URL('r3/', SCOPE).href),
+      grab(c, new URL('converter/index.html', SCOPE).pathname, new URL('converter/', SCOPE).href)
+    ]);
     self.skipWaiting();
   })());
 });
@@ -63,10 +84,14 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () { return null; });
 
       if (hit) return hit;
-      const r = await net;
+      // 没缓存时也别无限等：15 秒还拿不到就给一页能重试的说明
+      const r = await Promise.race([
+        net,
+        new Promise(function (res) { setTimeout(function () { res(null); }, 15000); })
+      ]);
       if (r) return r;
-      return new Response('这条线路暂时连不上，稍后再试。', {
-        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      return new Response(OFFLINE_HTML, {
+        status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
     })());
     return;
